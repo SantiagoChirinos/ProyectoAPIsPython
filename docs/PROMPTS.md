@@ -1,0 +1,112 @@
+# Registro de Prompts — API de Gestión de Pedidos y Stock
+
+Este documento registra los prompts relevantes utilizados para dirigir al agente durante el desarrollo del proyecto, indicando el modo (`PLAN` / `BUILD`), el contexto, las decisiones tomadas y los artefactos afectados (conforme a la Sección 18 de `proyecto_final.pdf` y la Sección 5 de `AGENTS.md`).
+
+---
+
+## Registro 01 — Análisis del Proyecto y Plan Maestro
+- **Fecha:** 2026-12-05
+- **Modo:** `PLAN`
+- **Feature / Contexto:** Planificación general del proyecto
+- **Prompt:** *"Lee proyecto_final.pdf y genera los planes para poder cumplir con el proyecto siguiendo la arquitectura y las especificaciones planteadas"*
+- **Decisiones / Resultado:**
+  - Definición de Arquitectura Hexagonal estricta (`domain/`, `application/`, `infrastructure/`) con puertos `typing.Protocol` y aislamiento total de SQLModel.
+  - Definición del modelo de datos 100 % UUID, contratos REST completos, separación AuthN/AuthZ y hoja de ruta incremental en 5 features (`01-project-setup` a `05-integration-and-delivery`).
+- **Artefactos afectados:** Plan Maestro presentado para revisión.
+
+## Registro 02 — Confirmación de Decisiones y Generación de SDD Feature 1
+- **Fecha:** 2026-12-05
+- **Modo:** `PLAN` → `BUILD` (documentación)
+- **Feature / Contexto:** `01-project-setup` y trazabilidad inicial
+- **Prompt:** *"Sobre las confirmaciones: 1. Me parece bien la opción A. 2. Vamos a usar mejor PyJWT y argon2. 3. Pon de integrantes a 'Alejandra Teixeira' y a mí ('Santiago Chirinos')."*
+- **Decisiones / Resultado:**
+  - Se adopta flujo SDD estrictamente incremental (Opción A: una feature a la vez).
+  - Se seleccionan `PyJWT` y `argon2-cffi` como librerías de seguridad aisladas tras puertos `Protocol`.
+  - Se confirman `GET /products/{id}/stock` y `PATCH /products/{id}/stock` exclusivos para `ADMIN`.
+  - Se inicializa `memory.md`, `docs/PROMPTS.md` y los tres documentos SDD de la Feature 1.
+- **Artefactos afectados:**
+  - `memory.md`
+  - `docs/PROMPTS.md`
+  - `specs/01-project-setup/spec.md`
+  - `specs/01-project-setup/plan.md`
+  - `specs/01-project-setup/tasks.md`
+
+## Registro 03 — Implementación Local de Feature 1 (`01-project-setup`)
+- **Fecha:** 2026-12-05
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `01-project-setup`
+- **Prompt:** *"Me parece bien, empecemos con el primer feature /goal sigue hasta haber completado totalmente el feature"*
+- **Decisiones / Resultado:**
+  - Se creó `.gitignore`, `.env.example`, `requirements.txt`, `pytest.ini` y el entorno virtual `.venv`.
+  - Se implementó el esqueleto de Arquitectura Hexagonal (`app/domain`, `app/application`, `app/infrastructure`), `Settings`, `database.py`, `GET /health`, `alembic.ini`/`alembic/env.py`, `Dockerfile` y `docker-compose.yml`.
+  - Ciclo TDD (`RED -> GREEN`): `6 passed` en `pytest -v` (local y dentro del contenedor `api`), `docker compose up -d --build` (`db` healthy, `api` Up), `GET /health` → `200 OK`, `alembic current` OK.
+- **Artefactos afectados:**
+  - `.gitignore`, `.env.example`, `requirements.txt`, `pytest.ini`, `Dockerfile`, `docker-compose.yml`, `alembic.ini`, `alembic/env.py`
+  - `app/main.py`, `app/infrastructure/config/{settings.py, database.py}`, `app/infrastructure/http/routers/health.py`
+  - `tests/unit/{test_settings.py, test_hexagonal_boundaries.py, test_alembic_config.py}`, `tests/integration/test_health.py`
+  - `specs/01-project-setup/tasks.md`, `memory.md`, `docs/PROMPTS.md`
+
+## Registro 04 — Implementación Completa de Feature 2 (`02-auth-and-users`)
+- **Fecha:** 2026-12-05
+- **Modo:** `PLAN` → `BUILD`
+- **Feature / Contexto:** `02-auth-and-users`
+- **Prompt:** *"Ahora vamos con la feature 2 /goal no pares haste que esta esté lista"*
+- **Decisiones / Resultado:**
+  - Documentación SDD creada en `specs/02-auth-and-users/{spec.md, plan.md, tasks.md}`.
+  - Ciclo TDD (`RED -> GREEN`): dominio puro (`User`, `UserRole`, excepciones, `Protocol` ports), casos de uso (`RegisterCustomerUseCase`, `AuthenticateUserUseCase`, `EnsureInitialAdminUseCase`), adaptadores (`Argon2PasswordHasher`, `JwtTokenService`, `SqlModelUserRepository`), migración `0001_create_users_table`, rutas `/auth/register`, `/auth/token`, `/auth/me`, separación AuthN (`401`) vs AuthZ (`403`) y bootstrap idempotente de `ADMIN` en `lifespan`.
+  - Verificación completa: `27 passed` en Docker contra PostgreSQL real, `alembic current` en `0001_create_users_table (head)`, y pruebas HTTP en vivo exitosas (`LIVE_HTTP_SMOKE_OK`).
+- **Artefactos afectados:**
+  - `specs/02-auth-and-users/{spec.md, plan.md, tasks.md}`
+  - `app/domain/{enums.py, exceptions.py, entities/user.py, ports/repositories.py, ports/security.py}`
+  - `app/application/{dtos/auth_dtos.py, use_cases/auth/register_customer.py, use_cases/auth/authenticate_user.py, use_cases/auth/ensure_initial_admin.py}`
+  - `app/infrastructure/{security/*, persistence/*, config/dependencies.py, http/*}`, `app/main.py`, `alembic/env.py`, `alembic/versions/0001_create_users_table.py`, `Dockerfile`
+  - `tests/fakes/in_memory_auth.py`, `tests/unit/**`, `tests/integration/**`
+  - `memory.md`, `docs/PROMPTS.md`
+
+## Registro 05 — Implementación Completa de Feature 3 (`03-products-and-stock`)
+- **Fecha:** 2026-12-05
+- **Modo:** `PLAN` → `BUILD`
+- **Feature / Contexto:** `03-products-and-stock`
+- **Prompt:** *"Ahora vamos con el feature 3 /goal No pares hasta que el tercer feature esté totalmente listo"*
+- **Decisiones / Resultado:**
+  - Documentación SDD creada en `specs/03-products-and-stock/{spec.md, plan.md, tasks.md}`.
+  - Ciclo TDD (`RED -> GREEN`): entidad pura `Product` (`Decimal`, invariantes de precio/stock), `ProductRepositoryProtocol`, 5 casos de uso con RN-08, `ProductModel` aislado, `SqlModelProductRepository` (con soporte `for_update`), migración `0002_create_products_table`, y endpoints `POST /products`, `GET /products`, `GET /products/{id}`, `GET /products/{id}/stock`, `PATCH /products/{id}/stock`.
+  - Verificación completa: `39 passed` en Docker contra PostgreSQL real, `alembic current` en `0002_create_products_table (head)`, y smoke test HTTP en vivo (`LIVE_PRODUCTS_SMOKE_OK`).
+- **Artefactos afectados:**
+  - `specs/03-products-and-stock/{spec.md, plan.md, tasks.md}`
+  - `app/domain/{exceptions.py, entities/product.py, ports/repositories.py}`
+  - `app/application/{dtos/product_dtos.py, use_cases/products/*}`
+  - `app/infrastructure/{persistence/*, http/schemas/products.py, http/routers/products.py, http/exception_handlers.py, config/dependencies.py}`, `app/main.py`, `alembic/versions/0002_create_products_table.py`
+  - `tests/fakes/in_memory_products.py`, `tests/unit/**`, `tests/integration/**`
+  - `memory.md`, `docs/PROMPTS.md`
+
+## Registro 06 — Implementación Completa de Feature 4 (`04-orders-and-confirmation`)
+- **Fecha:** 2026-12-05
+- **Modo:** `PLAN` → `BUILD`
+- **Feature / Contexto:** `04-orders-and-confirmation`
+- **Prompt:** *"Ahora vamos con el cuarto feature /goal No pares hasta que el cuarto feature esté totalmente implementado"*
+- **Decisiones / Resultado:**
+  - Documentación SDD creada en `specs/04-orders-and-confirmation/{spec.md, plan.md, tasks.md}`.
+  - Ciclo TDD (`RED -> GREEN`): entidades puras `Order` y `OrderItem`, `OrderStatus`, `OrderRepositoryProtocol`, `UnitOfWorkProtocol`, 5 casos de uso cumpliendo RN-01..RN-07, `OrderModel`/`OrderItemModel` aislados, `SqlModelOrderRepository`, `SqlModelUnitOfWork` (transacción atómica con `SELECT ... FOR UPDATE`), migración `0003_create_orders_tables` y endpoints `/orders`, `/orders/{id}`, `/orders/{id}/items`, `/orders/{id}/confirm`.
+  - Verificación completa: `48 passed` en Docker contra PostgreSQL real (incluyendo rollback atómico), `alembic current` en `0003_create_orders_tables (head)`, y smoke test HTTP E2E (`LIVE_ORDERS_SMOKE_OK`).
+- **Artefactos afectados:**
+  - `specs/04-orders-and-confirmation/{spec.md, plan.md, tasks.md}`
+  - `app/domain/{enums.py, exceptions.py, entities/order.py, ports/repositories.py, ports/unit_of_work.py}`
+  - `app/application/{dtos/order_dtos.py, use_cases/orders/*}`
+  - `app/infrastructure/{persistence/*, http/schemas/orders.py, http/routers/orders.py, http/exception_handlers.py, config/dependencies.py}`, `app/main.py`, `alembic/versions/0003_create_orders_tables.py`
+  - `tests/fakes/in_memory_orders.py`, `tests/unit/**`, `tests/integration/**`
+  - `memory.md`, `docs/PROMPTS.md`
+
+## Registro 07 — Implementación Completa de Feature 5 (`05-integration-and-delivery`)
+- **Fecha:** 2026-12-05
+- **Modo:** `PLAN` → `BUILD`
+- **Feature / Contexto:** `05-integration-and-delivery`
+- **Prompt:** *"Ahora vamos con la quinta feature. /goal no pares hasta que esté totalmente implementada"*
+- **Decisiones / Resultado:**
+  - Documentación SDD creada en `specs/05-integration-and-delivery/{spec.md, plan.md, tasks.md}`.
+  - Prueba E2E HTTP real (`tests/integration/api/test_e2e_postgres.py`) ejecutada sin fakes contra PostgreSQL (`49 passed`, 0 skipped).
+  - Persistencia verificada tras `docker compose down` → `docker compose up -d` (`PERSISTENCE_AFTER_DOWN_UP_OK`).
+  - `README.md` redactado con los 11 apartados obligatorios de la Sección 23 y auditoría de repositorio sin secretos.
+- **Artefactos afectados:**
+  - `specs/05-integration-and-delivery/{spec.md, plan.md, tasks.md}`
+  - `tests/integration/api/test_e2e_postgres.py`, `README.md`, `memory.md`, `docs/PROMPTS.md`
