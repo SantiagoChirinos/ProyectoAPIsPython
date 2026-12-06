@@ -3,8 +3,8 @@
 ## Fase 0: Preparación (06/12/2026)
 - [x] Levantar stack Docker aislado y ejecutar la suite completa: `49 passed` contra PostgreSQL real, `alembic current` = `0003_create_orders_tables (head)`, `GET /health` → `200`.
 - [x] Verificar visibilidad del repositorio en GitHub: **público** (acceso del docente garantizado).
-- [ ] Agregar a la cuenta GitHub de Alejandra Teixeira como colaboradora con permiso de escritura (pendiente: solo puede hacerlo el dueño del repositorio).
-- [ ] Verificar que el correo de Git de cada integrante esté asociado a su cuenta GitHub (para que los commits cuenten como participación).
+- [x] Verificar permiso de escritura de ambos integrantes: la cuenta `ALEJANDRATEIXEIRA` puede hacer push (comprobado con `git push --dry-run`).
+- [x] Verificar identidad de commits en este repositorio: `ALEJANDRATEIXEIRA` con correo institucional UCAB.
 - [x] Crear `specs/06-review-hardening/spec.md`.
 - [x] Crear `specs/06-review-hardening/plan.md`.
 - [x] Crear `specs/06-review-hardening/tasks.md`.
