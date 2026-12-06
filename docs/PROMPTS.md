@@ -139,7 +139,7 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
 - **Decisiones / Resultado:**
   - Suite completa en Docker contra PostgreSQL real: `49 passed`; `alembic current` = `0003_create_orders_tables (head)`.
   - Nuevo hallazgo H-05: el puerto `5432` del host ya estaba ocupado en la laptop de demo (PostgreSQL local y otro contenedor), lo que impide `docker compose up` con la configuración actual.
-  - Repositorio GitHub público; la cuenta de Alejandra aún no tiene permiso de escritura.
+  - Repositorio GitHub público; la cuenta `ALEJANDRATEIXEIRA` tiene permiso de escritura (verificado con `git push --dry-run`).
 - **Artefactos afectados:**
   - `specs/06-review-hardening/{spec.md, plan.md, tasks.md}`
   - `docs/PROMPTS.md`
