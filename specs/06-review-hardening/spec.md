@@ -63,3 +63,19 @@ Tras completar las features 1 a 5 se realizó una revisión integral del reposit
 | RNF-02 | H-07 | Secciones 15 y 16 |
 | RNF-03 | H-10, H-11 | Sección 14 (Arquitectura Hexagonal), Sección 16 (Refactor) |
 | RNF-04 | H-01, H-03, H-14 | Secciones 17, 18, 19, 20 y 23 |
+
+## 8. Cobertura de los Casos Mínimos de la Sección 16 (CA-07)
+| Caso del enunciado | Spec · Criterio | Pruebas |
+| :--- | :--- | :--- |
+| Registro válido de un cliente | 02 · CA-01 | `tests/integration/api/test_auth_api.py::test_register_valid_customer_returns_201_with_customer_role` |
+| Autenticación válida e inválida | 02 · CA-03 | `tests/integration/api/test_auth_api.py::test_token_with_valid_credentials_returns_jwt_with_sub_and_role`<br>`tests/integration/api/test_auth_api.py::test_token_with_wrong_password_returns_401`<br>`tests/integration/api/test_auth_api.py::test_token_with_unknown_email_returns_401` |
+| Acceso permitido según perfil y rechazado por falta de permisos | 02 · CA-05, 03 · CA-01/CA-04 | `tests/integration/api/test_auth_api.py::test_admin_only_route_allows_admin`<br>`tests/integration/api/test_auth_api.py::test_admin_only_route_rejects_customer_with_403`<br>`tests/integration/api/test_products_api.py::test_customer_cannot_create_product`<br>`tests/integration/api/test_orders_api.py::test_admin_cannot_create_order` |
+| Creación válida de productos | 03 · CA-01 | `tests/integration/api/test_products_api.py::test_admin_creates_product_returns_201` |
+| Cantidades inválidas en pedidos | 04 · CA-02 | `tests/integration/api/test_orders_api.py::test_add_item_with_invalid_quantity_returns_400`<br>`tests/unit/application/test_orders_use_cases.py::test_add_item_rejects_non_positive_quantity` |
+| Creación de pedidos | 04 · CA-01 | `tests/integration/api/test_orders_api.py::test_customer_creates_pending_order_with_zero_total`<br>`tests/unit/application/test_orders_use_cases.py::test_customer_creates_pending_order_with_uuid_and_zero_total` |
+| Intento de confirmar un pedido vacío | 04 · CA-03 | `tests/integration/api/test_orders_api.py::test_confirm_empty_order_returns_400`<br>`tests/unit/application/test_orders_use_cases.py::test_confirm_empty_order_raises_empty_order_error` |
+| Intento de confirmar un pedido sin stock suficiente | 04 · CA-04 | `tests/integration/api/test_orders_api.py::test_confirm_with_insufficient_stock_returns_409_and_keeps_all_stock`<br>`tests/unit/application/test_orders_use_cases.py::test_confirm_with_insufficient_stock_rolls_back_all_products` |
+| Confirmación correcta y reducción correcta del inventario | 04 · CA-05 | `tests/integration/api/test_orders_api.py::test_confirm_valid_order_returns_confirmed_and_reduces_stock`<br>`tests/unit/application/test_orders_use_cases.py::test_confirm_valid_order_reduces_stock_of_each_product` |
+| Intento de confirmar nuevamente un pedido ya confirmado | 04 · CA-05 | `tests/integration/api/test_orders_api.py::test_reconfirm_confirmed_order_returns_409_without_reducing_stock`<br>`tests/unit/application/test_orders_use_cases.py::test_reconfirm_confirmed_order_raises_and_keeps_stock` |
+| Cálculo correcto del total | 04 · CA-02 | `tests/integration/api/test_orders_api.py::test_add_item_calculates_total_from_price_and_quantity`<br>`tests/unit/application/test_orders_use_cases.py::test_add_item_calculates_total_from_price_and_quantity` |
+| Intento de consultar pedidos de otro cliente | 04 · CA-06 | `tests/integration/api/test_orders_api.py::test_customer_cannot_read_another_customers_order`<br>`tests/integration/api/test_orders_api.py::test_customer_lists_only_own_orders`<br>`tests/unit/application/test_orders_use_cases.py::test_customer_cannot_read_another_customers_order` |

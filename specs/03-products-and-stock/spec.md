@@ -34,3 +34,11 @@ Implementar la gestión del catálogo de productos y el control de disponibilida
 | RF-01, RF-03, RF-04 | Secciones 6.1, 6.2 y 10 (RN-08) |
 | RF-02, RF-05 | Sección 8 (Productos) |
 | RF-06 | Secciones 7 (UUID) y 12 (Persistencia) |
+
+## 6. Matriz de Trazabilidad (Criterio → Prueba)
+| Criterio | Pruebas automatizadas |
+| :--- | :--- |
+| CA-01 | `tests/integration/api/test_products_api.py::test_admin_creates_product_returns_201`<br>`tests/integration/api/test_products_api.py::test_customer_cannot_create_product`<br>`tests/integration/api/test_products_api.py::test_unauthenticated_cannot_create_product`<br>`tests/unit/application/test_products_use_cases.py::test_create_product_allows_admin_and_rejects_customer` |
+| CA-02 | `tests/integration/api/test_products_api.py::test_create_product_with_invalid_data_returns_422[price_zero|price_negative|stock_negative]` |
+| CA-03 | `tests/integration/api/test_products_api.py::test_customer_can_list_products`<br>`tests/integration/api/test_products_api.py::test_customer_can_get_product_by_id`<br>`tests/integration/api/test_products_api.py::test_get_unknown_product_returns_404`<br>`tests/integration/api/test_products_api.py::test_unauthenticated_cannot_list_products` |
+| CA-04 | `tests/integration/api/test_products_api.py::test_admin_can_query_stock`<br>`tests/integration/api/test_products_api.py::test_customer_cannot_query_stock`<br>`tests/integration/api/test_products_api.py::test_admin_can_update_stock`<br>`tests/integration/api/test_products_api.py::test_customer_cannot_update_stock` |
