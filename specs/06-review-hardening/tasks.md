@@ -17,11 +17,12 @@
 - [x] Fijar versiones exactas en `requirements.txt` (solo dependencias directas, tomadas de `pip freeze` de la imagen; no se congelan las transitivas porque incluyen paquetes exclusivos de Linux como `uvloop` que romperían la instalación local en Windows).
 - [x] Verificar CA-06: `docker compose up -d --build` con el `5432` del host ocupado → `db` en `5433`, `api` en `8000`; `/app` sin `.git` ni `.env` (con `tests/` y `alembic/` presentes); `GET /health` → `200`; `alembic current` = `0003 (head)`; `pytest` en contenedor: `49 passed`.
 
-## Fase 2: Una prueba por caso de la Sección 16
-- [ ] Extraer fixtures compartidas a `tests/conftest.py`.
-- [ ] Dividir pruebas de auth, productos y pedidos en una función por caso.
-- [ ] Añadir matriz de trazabilidad `CA → prueba` en los `spec.md` de las features 2–4.
-- [ ] Ejecutar `pytest -v` local y en Docker (100 % verde).
+## Fase 2: Una prueba por caso de la Sección 16 (07/12/2026)
+- [x] Extraer fixtures compartidas: `tests/integration/api/conftest.py` (cliente, usuarios sembrados, cabeceras por perfil, creación de productos y pedidos) y `tests/unit/application/conftest.py` (solo fakes en memoria, para que las pruebas unitarias no carguen FastAPI ni SQLModel).
+- [x] Dividir pruebas de auth, productos y pedidos (API y casos de uso) en una función por caso; se conservan todas las aserciones anteriores.
+- [x] Cubrir casos de los CA que no tenían prueba: `ADMIN` → `200` en ruta solo-admin, `ADMIN` → `403` en ruta solo-cliente, correo desconocido → `401`, `price` negativo y `available_stock` negativo → `422`, stock intacto en **todos** los productos al fallar la confirmación (API con dos productos), confirmar/agregar ítems en pedido ajeno sin efectos.
+- [x] Añadir matriz de trazabilidad `CA → prueba` en los `spec.md` de las features 2–4 y la cobertura de la Sección 16 en este `spec.md` (CA-07).
+- [x] Ejecutar `pytest` local (`99 passed, 5 skipped`) y en Docker (`104 passed`, 0 skipped).
 
 ## Fase 3: Restricciones de estado
 - [ ] **RED:** `test_db_constraints_postgres.py` (status y role inválidos → `IntegrityError`).

@@ -12,7 +12,7 @@
 - **Feature 3 (`03-products-and-stock`):** **Completada y verificada**.
 - **Feature 4 (`04-orders-and-confirmation`):** **Completada y verificada**.
 - **Feature 5 (`05-integration-and-delivery`):** **Completada y verificada** (prueba E2E HTTP sobre PostgreSQL real, persistencia verificada tras `docker compose down` → `docker compose up -d`, `README.md` completo con los 11 apartados obligatorios y auditoría de seguridad).
-- **Feature 6 (`06-review-hardening`):** **En curso.** Correcciones derivadas de la revisión del 06/12/2026 (hallazgos H-01 a H-14). Fases 0 y 1 completadas; siguiente: Fase 2 (una prueba por caso).
+- **Feature 6 (`06-review-hardening`):** **En curso.** Correcciones derivadas de la revisión del 06/12/2026 (hallazgos H-01 a H-14). Fases 0, 1 y 2 completadas; siguiente: Fase 3 (restricciones `CHECK` de estado y perfil).
 
 ## 3. Decisiones Arquitectónicas y Técnicas Tomadas
 - **Arquitectura Hexagonal estricta:** `app/domain/` y `app/application/` son Python puro (cero dependencias de FastAPI, SQLModel, SQLAlchemy, PyJWT o argon2-cffi).
@@ -36,7 +36,7 @@
 | `03-products-and-stock` | Completada | `specs/03-products-and-stock/{spec.md, plan.md, tasks.md}` |
 | `04-orders-and-confirmation` | Completada | `specs/04-orders-and-confirmation/{spec.md, plan.md, tasks.md}` |
 | `05-integration-and-delivery` | Completada | `specs/05-integration-and-delivery/{spec.md, plan.md, tasks.md}` |
-| `06-review-hardening` | En curso (Fases 0–1 completadas) | `specs/06-review-hardening/{spec.md, plan.md, tasks.md}` |
+| `06-review-hardening` | En curso (Fases 0–2 completadas) | `specs/06-review-hardening/{spec.md, plan.md, tasks.md}` |
 
 ## 5. Restricciones Vigentes
 - Prohibido versionar archivos `.env`, secretos, tokens o contraseñas reales.
@@ -45,6 +45,7 @@
 - Commits semánticos (Conventional Commits) y atómicos.
 
 ## 6. Última Verificación Realizada
+- **07/12/2026 (Fase 2 de la feature 6):** pruebas divididas en una función por caso, con matrices de trazabilidad `CA → prueba`. Local: **99 passed, 5 skipped**; Docker contra PostgreSQL real: **104 passed** (0 skipped).
 - **06/12/2026 (Fase 1 de la feature 6):** `docker compose up -d --build` con el `5432` del host ocupado → `db` publicado en `5433` y `api` en `8000`; imagen sin `.git` ni `.env` (con `tests/` y `alembic/`); `GET /health` → `200`; `alembic current` = `0003_create_orders_tables (head)`; `pytest` en contenedor: **49 passed**. Instalación local en Windows (Python 3.11) con `requirements.txt` fijado: **44 passed, 5 skipped**.
 - **06/12/2026 (Fase 0 de la feature 6):** suite completa en Docker contra PostgreSQL real: **49 passed**; `alembic current` = `0003_create_orders_tables (head)`; `GET /health` → `200`.
 
@@ -56,5 +57,5 @@ Verificación anterior (cierre de la feature 5):
 - `git status -s`: sin `.env`, `.venv` ni secretos rastreados.
 
 ## 7. Próximo Paso
-- Fase 2 de `06-review-hardening` (una prueba por caso) y luego fases 3 a 7 según `specs/06-review-hardening/tasks.md`.
+- Fase 3 de `06-review-hardening` (restricciones `CHECK` en BD) y luego fases 4 a 7 según `specs/06-review-hardening/tasks.md`.
 - Preparar la demo (Sección 24 del enunciado) y la defensa individual.
