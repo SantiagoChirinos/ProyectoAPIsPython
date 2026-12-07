@@ -143,3 +143,18 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
 - **Artefactos afectados:**
   - `specs/06-review-hardening/{spec.md, plan.md, tasks.md}`
   - `docs/PROMPTS.md`
+
+## Registro 11 — Fase 1: Higiene de Repositorio y Contenedores
+- **Fecha:** 2026-12-06
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `06-review-hardening` — Fase 1
+- **Prompt:** *"sí, sigue con la Fase 1"*
+- **Decisiones / Resultado:**
+  - `.dockerignore` excluye `.git`, `.env`/`.env.*` (salvo `.env.example`), entornos virtuales y cachés; conserva `tests/` y `alembic/`.
+  - Puertos del host configurables (`POSTGRES_HOST_PORT`, por defecto `5433`; `API_HOST_PORT`, por defecto `8000`); la red interna `api → db` sigue en `db:5432`, por lo que `DATABASE_URL` no cambia.
+  - `requirements.txt` con `==` solo en dependencias directas (versiones de la imagen verificada). No se congelan las transitivas porque `pip freeze` incluye `uvloop`, que no se instala en Windows.
+  - `memory.md` corregido con el repositorio, rama y estado reales.
+  - Verificación CA-06 en Docker con el `5432` ocupado: `49 passed`, `/health` → `200`, imagen sin `.git` ni `.env`.
+- **Artefactos afectados:**
+  - `.dockerignore`, `docker-compose.yml`, `.env.example`, `README.md`, `requirements.txt`, `memory.md`
+  - `specs/06-review-hardening/tasks.md`, `docs/PROMPTS.md`
