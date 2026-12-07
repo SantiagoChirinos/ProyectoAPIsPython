@@ -24,10 +24,11 @@
 - [x] Añadir matriz de trazabilidad `CA → prueba` en los `spec.md` de las features 2–4 y la cobertura de la Sección 16 en este `spec.md` (CA-07).
 - [x] Ejecutar `pytest` local (`99 passed, 5 skipped`) y en Docker (`104 passed`, 0 skipped).
 
-## Fase 3: Restricciones de estado
-- [ ] **RED:** `test_db_constraints_postgres.py` (status y role inválidos → `IntegrityError`).
-- [ ] **GREEN:** migración `0004_add_status_and_role_constraints` + `__table_args__` en modelos.
-- [ ] Verificar `alembic current` = `0004` y `downgrade`/`upgrade` sin errores.
+## Fase 3: Restricciones de estado (07/12/2026)
+- [x] **RED:** `tests/integration/persistence/test_db_constraints_postgres.py` (status `FOO` y role `SUPERADMIN` → `IntegrityError`; todos los valores válidos del dominio se aceptan) y `tests/unit/infrastructure/test_persistence_models.py` (los modelos declaran las restricciones). Falló por la razón esperada: `DID NOT RAISE IntegrityError`.
+- [x] **GREEN:** migración `0004_status_role_constraints` + `__table_args__` en `OrderModel` y `UserModel` (valores generados desde los enums del dominio; la migración usa literales fijos, como corresponde a una foto del esquema).
+- [x] Hallazgo durante GREEN: el id `0004_add_status_and_role_constraints` (36 caracteres) no cabe en `alembic_version.version_num` (`VARCHAR(32)`) y la API no arrancaba. PostgreSQL revirtió la migración completa (DDL transaccional). Se acortó el id y se añadió la prueba `test_alembic_revision_ids_fit_in_version_table`.
+- [x] Verificar `alembic current` = `0004_status_role_constraints (head)`, `downgrade -1` elimina ambas restricciones y `upgrade head` las recrea sobre una base con datos. Suite: local `102 passed, 11 skipped`; Docker `113 passed`.
 
 ## Fase 4: Concurrencia al agregar ítems
 - [ ] **RED:** prueba unitaria (`for_update=True` + `commit()` vía UnitOfWork).

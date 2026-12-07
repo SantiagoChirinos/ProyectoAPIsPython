@@ -21,7 +21,7 @@
 
 ### Fase 3 — Restricciones de estado (RF-01, D-02)
 - **RED:** `tests/integration/persistence/test_db_constraints_postgres.py`: insertar `OrderModel(status="FOO")` y `UserModel(role="SUPERADMIN")` espera `IntegrityError`.
-- **GREEN:** `alembic/versions/0004_add_status_and_role_constraints.py`:
+- **GREEN:** `alembic/versions/0004_status_role_constraints.py` (el nombre previsto `0004_add_status_and_role_constraints` tiene 36 caracteres y `alembic_version.version_num` es `VARCHAR(32)`; se acortó tras fallar el `upgrade` en PostgreSQL):
   - `op.create_check_constraint("ck_orders_status_valid", "orders", "status IN ('PENDING','CONFIRMED')")`
   - `op.create_check_constraint("ck_users_role_valid", "users", "role IN ('ADMIN','CUSTOMER')")`
   - `downgrade()` elimina ambas.
