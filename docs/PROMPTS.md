@@ -174,3 +174,18 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
   - `tests/integration/api/{conftest.py, test_auth_api.py, test_products_api.py, test_orders_api.py}`
   - `tests/unit/application/{conftest.py, test_orders_use_cases.py}`
   - `specs/0{2,3,4}-*/spec.md`, `specs/06-review-hardening/{spec.md, tasks.md}`, `memory.md`, `docs/PROMPTS.md`
+
+## Registro 13 — Fase 3: Restricciones de Estado y Perfil en PostgreSQL
+- **Fecha:** 2026-12-07
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `06-review-hardening` — Fase 3 (RF-01, D-02)
+- **Prompt:** *"si sigue , cuando termine subelo y al final hazme un mensaje explicando lo que revisamo que estaba en el repo , y los cambios o cosas que hemos hecho"*
+- **Decisiones / Resultado:**
+  - **RED:** pruebas contra PostgreSQL real (`status='FOO'` y `role='SUPERADMIN'` deben lanzar `IntegrityError`; los valores válidos del dominio deben aceptarse) y prueba unitaria de los modelos. Fallaron con `DID NOT RAISE`.
+  - **GREEN:** migración `0004_status_role_constraints` con `ck_orders_status_valid` y `ck_users_role_valid`; los modelos SQLModel declaran las mismas restricciones generadas desde `OrderStatus` y `UserRole`.
+  - Hallazgo: el id de revisión previsto tenía 36 caracteres y `alembic_version.version_num` es `VARCHAR(32)`; la API no arrancaba. PostgreSQL revirtió la migración (DDL transaccional). Se acortó el id y se añadió una prueba de regresión sobre la longitud de los ids.
+  - Verificación: `downgrade`/`upgrade` correctos; local `102 passed, 11 skipped`; Docker `113 passed`.
+- **Artefactos afectados:**
+  - `alembic/versions/0004_status_role_constraints.py`, `app/infrastructure/persistence/models.py`
+  - `tests/integration/persistence/test_db_constraints_postgres.py`, `tests/unit/infrastructure/test_persistence_models.py`, `tests/unit/test_alembic_config.py`
+  - `specs/06-review-hardening/{plan.md, tasks.md}`, `memory.md`, `docs/PROMPTS.md`
