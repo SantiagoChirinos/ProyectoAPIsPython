@@ -1,3 +1,4 @@
+"""Pruebas unitarias de los casos de uso de pedidos (RN-01 a RN-07) con fakes en memoria."""
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -20,114 +21,208 @@ from app.domain.exceptions import (
     OrderAlreadyConfirmedError,
     OrderOwnershipError,
 )
-from tests.fakes.in_memory_auth import FixedClock, InMemoryUserRepository
-from tests.fakes.in_memory_orders import InMemoryOrderRepository, InMemoryUnitOfWork
-from tests.fakes.in_memory_products import InMemoryProductRepository
+from tests.unit.application.conftest import Fakes
+
+ALICE_ID = uuid4()
+BOB_ID = uuid4()
 
 
-def _setup_fakes():
-    users = InMemoryUserRepository()
-    products = InMemoryProductRepository()
-    orders = InMemoryOrderRepository()
-    clock = FixedClock()
-    uow = InMemoryUnitOfWork(users=users, products=products, orders=orders)
-    return users, products, orders, clock, uow
-
-
-def test_create_order_and_add_items_and_confirm_atomically() -> None:
-    _, products, orders, clock, uow = _setup_fakes()
-    p1 = CreateProductUseCase(products, clock).execute(
-        CreateProductInput(name="Keyboard", description=None, price=Decimal("50.00"), available_stock=10),
+def _create_product(fakes: Fakes, name: str, price: str, stock: int) -> UUID:
+    product = CreateProductUseCase(fakes.products, fakes.clock).execute(
+        CreateProductInput(name=name, description=None, price=Decimal(price), available_stock=stock),
         actor_role=UserRole.ADMIN,
     )
-    p2 = CreateProductUseCase(products, clock).execute(
-        CreateProductInput(name="Mouse", description=None, price=Decimal("25.00"), available_stock=2),
-        actor_role=UserRole.ADMIN,
+    return product.id
+
+
+def _create_order(fakes: Fakes, customer_id: UUID = ALICE_ID) -> UUID:
+    order = CreateOrderUseCase(fakes.orders, fakes.clock).execute(
+        customer_id=customer_id, actor_role=UserRole.CUSTOMER
+    )
+    return order.id
+
+
+def _add_item(fakes: Fakes, order_id: UUID, product_id: UUID, quantity: int, actor_id=ALICE_ID):
+    return AddOrderItemUseCase(fakes.orders, fakes.products).execute(
+        AddOrderItemInput(order_id=order_id, product_id=product_id, quantity=quantity),
+        actor_id=actor_id,
+        actor_role=UserRole.CUSTOMER,
     )
 
-    alice_id = uuid4()
-    bob_id = uuid4()
 
-    with pytest.raises(ForbiddenRoleError):
-        CreateOrderUseCase(orders, clock).execute(customer_id=alice_id, actor_role=UserRole.ADMIN)
-
-    order = CreateOrderUseCase(orders, clock).execute(
-        customer_id=alice_id, actor_role=UserRole.CUSTOMER
+def _confirm(fakes: Fakes, order_id: UUID, actor_id: UUID = ALICE_ID):
+    return ConfirmOrderUseCase(fakes.uow).execute(
+        order_id=order_id, actor_id=actor_id, actor_role=UserRole.CUSTOMER
     )
+
+
+# --- Creación ------------------------------------------------------------------------
+
+
+def test_customer_creates_pending_order_with_uuid_and_zero_total(fakes: Fakes) -> None:
+    order = CreateOrderUseCase(fakes.orders, fakes.clock).execute(
+        customer_id=ALICE_ID, actor_role=UserRole.CUSTOMER
+    )
+
     assert isinstance(order.id, UUID)
+    assert order.customer_id == ALICE_ID
     assert order.status == OrderStatus.PENDING
     assert order.total == Decimal("0.00")
 
-    # RN-02: cannot confirm empty order
-    with pytest.raises(EmptyOrderError):
-        ConfirmOrderUseCase(uow).execute(
-            order_id=order.id, actor_id=alice_id, actor_role=UserRole.CUSTOMER
+
+def test_admin_cannot_create_order(fakes: Fakes) -> None:
+    with pytest.raises(ForbiddenRoleError):
+        CreateOrderUseCase(fakes.orders, fakes.clock).execute(
+            customer_id=uuid4(), actor_role=UserRole.ADMIN
         )
 
-    add_item = AddOrderItemUseCase(orders, products)
-    # RN-01: quantity <= 0 rejected
+
+# --- RN-01 y RN-06 ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("quantity", [0, -1], ids=["zero", "negative"])
+def test_add_item_rejects_non_positive_quantity(fakes: Fakes, quantity: int) -> None:
+    product_id = _create_product(fakes, "Keyboard", "50.00", 10)
+    order_id = _create_order(fakes)
+
     with pytest.raises(InvalidQuantityError):
-        add_item.execute(
-            AddOrderItemInput(order_id=order.id, product_id=p1.id, quantity=0),
-            actor_id=alice_id,
-            actor_role=UserRole.CUSTOMER,
-        )
+        _add_item(fakes, order_id, product_id, quantity)
 
-    # Add p1 (qty 3) and p2 (qty 5 -> exceeds stock 2)
-    add_item.execute(
-        AddOrderItemInput(order_id=order.id, product_id=p1.id, quantity=3),
-        actor_id=alice_id,
-        actor_role=UserRole.CUSTOMER,
-    )
-    updated = add_item.execute(
-        AddOrderItemInput(order_id=order.id, product_id=p2.id, quantity=5),
-        actor_id=alice_id,
-        actor_role=UserRole.CUSTOMER,
-    )
+    assert fakes.orders.get_by_id(order_id).items == []
+
+
+def test_add_item_calculates_total_from_price_and_quantity(fakes: Fakes) -> None:
+    keyboard = _create_product(fakes, "Keyboard", "50.00", 10)
+    mouse = _create_product(fakes, "Mouse", "25.00", 2)
+    order_id = _create_order(fakes)
+
+    _add_item(fakes, order_id, keyboard, 3)
+    updated = _add_item(fakes, order_id, mouse, 5)
+
     assert updated.total == Decimal("275.00")
 
-    # RN-03 + atomic rollback: fails because p2 only has 2 in stock; p1 must stay 10!
+
+# --- RN-02, RN-03, RN-04 y RN-05 ------------------------------------------------------
+
+
+def test_confirm_empty_order_raises_empty_order_error(fakes: Fakes) -> None:
+    order_id = _create_order(fakes)
+
+    with pytest.raises(EmptyOrderError):
+        _confirm(fakes, order_id)
+
+
+def test_confirm_with_insufficient_stock_rolls_back_all_products(fakes: Fakes) -> None:
+    keyboard = _create_product(fakes, "Keyboard", "50.00", 10)
+    mouse = _create_product(fakes, "Mouse", "25.00", 2)
+    order_id = _create_order(fakes)
+    _add_item(fakes, order_id, keyboard, 3)
+    _add_item(fakes, order_id, mouse, 5)
+
     with pytest.raises(InsufficientStockError):
-        ConfirmOrderUseCase(uow).execute(
-            order_id=order.id, actor_id=alice_id, actor_role=UserRole.CUSTOMER
-        )
-    assert products.get_by_id(p1.id).available_stock == 10
-    assert orders.get_by_id(order.id).status == OrderStatus.PENDING
+        _confirm(fakes, order_id)
 
-    # Restock p2 to 5 and confirm successfully (RN-04)
-    p2_entity = products.get_by_id(p2.id)
-    p2_entity.update_stock(5)
-    products.update(p2_entity)
+    # Atomicidad: el teclado (con stock suficiente) tampoco se descuenta.
+    assert fakes.products.get_by_id(keyboard).available_stock == 10
+    assert fakes.products.get_by_id(mouse).available_stock == 2
+    assert fakes.orders.get_by_id(order_id).status == OrderStatus.PENDING
 
-    confirmed = ConfirmOrderUseCase(uow).execute(
-        order_id=order.id, actor_id=alice_id, actor_role=UserRole.CUSTOMER
-    )
+
+def test_confirm_valid_order_reduces_stock_of_each_product(fakes: Fakes) -> None:
+    keyboard = _create_product(fakes, "Keyboard", "50.00", 10)
+    mouse = _create_product(fakes, "Mouse", "25.00", 5)
+    order_id = _create_order(fakes)
+    _add_item(fakes, order_id, keyboard, 3)
+    _add_item(fakes, order_id, mouse, 5)
+
+    confirmed = _confirm(fakes, order_id)
+
     assert confirmed.status == OrderStatus.CONFIRMED
-    assert products.get_by_id(p1.id).available_stock == 7
-    assert products.get_by_id(p2.id).available_stock == 0
+    assert fakes.products.get_by_id(keyboard).available_stock == 7
+    assert fakes.products.get_by_id(mouse).available_stock == 0
 
-    # RN-05: cannot re-confirm or add items to confirmed order
-    with pytest.raises(OrderAlreadyConfirmedError):
-        ConfirmOrderUseCase(uow).execute(
-            order_id=order.id, actor_id=alice_id, actor_role=UserRole.CUSTOMER
-        )
-    with pytest.raises(OrderAlreadyConfirmedError):
-        add_item.execute(
-            AddOrderItemInput(order_id=order.id, product_id=p1.id, quantity=1),
-            actor_id=alice_id,
-            actor_role=UserRole.CUSTOMER,
-        )
 
-    # RN-07: Bob cannot access or modify Alice's order; ADMIN can read it
+@pytest.fixture
+def confirmed_order(fakes: Fakes) -> tuple[UUID, UUID]:
+    """Pedido de Alice ya confirmado: devuelve (order_id, product_id)."""
+    product_id = _create_product(fakes, "Keyboard", "50.00", 10)
+    order_id = _create_order(fakes)
+    _add_item(fakes, order_id, product_id, 3)
+    _confirm(fakes, order_id)
+    return order_id, product_id
+
+
+def test_reconfirm_confirmed_order_raises_and_keeps_stock(
+    fakes: Fakes, confirmed_order: tuple[UUID, UUID]
+) -> None:
+    order_id, product_id = confirmed_order
+
+    with pytest.raises(OrderAlreadyConfirmedError):
+        _confirm(fakes, order_id)
+
+    assert fakes.products.get_by_id(product_id).available_stock == 7
+
+
+def test_add_item_to_confirmed_order_raises(
+    fakes: Fakes, confirmed_order: tuple[UUID, UUID]
+) -> None:
+    order_id, product_id = confirmed_order
+
+    with pytest.raises(OrderAlreadyConfirmedError):
+        _add_item(fakes, order_id, product_id, 1)
+
+
+# --- RN-07: propiedad del pedido ------------------------------------------------------
+
+
+def test_customer_cannot_read_another_customers_order(fakes: Fakes) -> None:
+    order_id = _create_order(fakes, ALICE_ID)
+
     with pytest.raises(OrderOwnershipError):
-        GetOrderUseCase(orders).execute(
-            order_id=order.id, actor_id=bob_id, actor_role=UserRole.CUSTOMER
+        GetOrderUseCase(fakes.orders).execute(
+            order_id=order_id, actor_id=BOB_ID, actor_role=UserRole.CUSTOMER
         )
-    assert (
-        GetOrderUseCase(orders).execute(
-            order_id=order.id, actor_id=uuid4(), actor_role=UserRole.ADMIN
-        ).id
-        == order.id
+
+
+def test_customer_cannot_add_items_to_another_customers_order(fakes: Fakes) -> None:
+    product_id = _create_product(fakes, "Keyboard", "50.00", 10)
+    order_id = _create_order(fakes, ALICE_ID)
+
+    with pytest.raises(OrderOwnershipError):
+        _add_item(fakes, order_id, product_id, 1, actor_id=BOB_ID)
+
+
+def test_customer_cannot_confirm_another_customers_order(fakes: Fakes) -> None:
+    product_id = _create_product(fakes, "Keyboard", "50.00", 10)
+    order_id = _create_order(fakes, ALICE_ID)
+    _add_item(fakes, order_id, product_id, 1)
+
+    with pytest.raises(OrderOwnershipError):
+        _confirm(fakes, order_id, actor_id=BOB_ID)
+
+    assert fakes.products.get_by_id(product_id).available_stock == 10
+
+
+def test_customer_lists_only_own_orders(fakes: Fakes) -> None:
+    alice_order = _create_order(fakes, ALICE_ID)
+
+    bob_orders = ListOrdersUseCase(fakes.orders).execute(actor_id=BOB_ID, actor_role=UserRole.CUSTOMER)
+    alice_orders = ListOrdersUseCase(fakes.orders).execute(
+        actor_id=ALICE_ID, actor_role=UserRole.CUSTOMER
     )
-    assert len(ListOrdersUseCase(orders).execute(actor_id=bob_id, actor_role=UserRole.CUSTOMER)) == 0
-    assert len(ListOrdersUseCase(orders).execute(actor_id=uuid4(), actor_role=UserRole.ADMIN)) == 1
+
+    assert bob_orders == []
+    assert [order.id for order in alice_orders] == [alice_order]
+
+
+def test_admin_can_read_and_list_any_order(fakes: Fakes) -> None:
+    alice_order = _create_order(fakes, ALICE_ID)
+    _create_order(fakes, BOB_ID)
+
+    read = GetOrderUseCase(fakes.orders).execute(
+        order_id=alice_order, actor_id=uuid4(), actor_role=UserRole.ADMIN
+    )
+    listed = ListOrdersUseCase(fakes.orders).execute(actor_id=uuid4(), actor_role=UserRole.ADMIN)
+
+    assert read.id == alice_order
+    assert len(listed) == 2
