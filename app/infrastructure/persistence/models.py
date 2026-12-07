@@ -1,15 +1,37 @@
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 from uuid import UUID, uuid4
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlmodel import Field, Relationship, SQLModel
+
+from app.domain.enums import OrderStatus, UserRole
+
+
+def _in_values(column: str, values: type[StrEnum]) -> str:
+    """Construye `column IN ('A', 'B')` a partir de un enum del dominio."""
+    allowed = ", ".join(f"'{member.value}'" for member in values)
+    return f"{column} IN ({allowed})"
 
 
 class UserModel(SQLModel, table=True):
     """SQLModel persistence table for users."""
 
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(_in_values("role", UserRole), name="ck_users_role_valid"),
+    )
 
     id: UUID = Field(default_factory=uuid4, primary_key=True, nullable=False)
     email: str = Field(sa_column=Column(String(255), unique=True, index=True, nullable=False))
@@ -35,6 +57,9 @@ class OrderModel(SQLModel, table=True):
     """SQLModel persistence table for customer orders."""
 
     __tablename__ = "orders"
+    __table_args__ = (
+        CheckConstraint(_in_values("status", OrderStatus), name="ck_orders_status_valid"),
+    )
 
     id: UUID = Field(default_factory=uuid4, primary_key=True, nullable=False)
     customer_id: UUID = Field(
