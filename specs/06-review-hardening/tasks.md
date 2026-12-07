@@ -10,12 +10,12 @@
 - [x] Crear `specs/06-review-hardening/tasks.md`.
 - [x] Registrar en `docs/PROMPTS.md` los prompts de revisión y planificación.
 
-## Fase 1: Higiene de repositorio y contenedores
-- [ ] Corregir `memory.md` (rama, remoto, estado y próximo paso reales).
-- [ ] Crear `.dockerignore` (sin excluir `tests/` ni `alembic/`).
-- [ ] Hacer configurables los puertos del host en `docker-compose.yml` y documentarlos en `.env.example`.
-- [ ] Fijar versiones exactas en `requirements.txt`.
-- [ ] Verificar CA-06 (`up` con 5432 ocupado; `/app` sin `.git` ni `.env`).
+## Fase 1: Higiene de repositorio y contenedores (06/12/2026)
+- [x] Corregir `memory.md` (rama, remoto, estado y próximo paso reales).
+- [x] Crear `.dockerignore` (sin excluir `tests/` ni `alembic/`).
+- [x] Hacer configurables los puertos del host en `docker-compose.yml` y documentarlos en `.env.example`.
+- [x] Fijar versiones exactas en `requirements.txt` (solo dependencias directas, tomadas de `pip freeze` de la imagen; no se congelan las transitivas porque incluyen paquetes exclusivos de Linux como `uvloop` que romperían la instalación local en Windows).
+- [x] Verificar CA-06: `docker compose up -d --build` con el `5432` del host ocupado → `db` en `5433`, `api` en `8000`; `/app` sin `.git` ni `.env` (con `tests/` y `alembic/` presentes); `GET /health` → `200`; `alembic current` = `0003 (head)`; `pytest` en contenedor: `49 passed`.
 
 ## Fase 2: Una prueba por caso de la Sección 16
 - [ ] Extraer fixtures compartidas a `tests/conftest.py`.

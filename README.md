@@ -34,6 +34,8 @@ Toda la configuración sensible se gestiona mediante variables de entorno (plant
 | `POSTGRES_PASSWORD` | Contraseña de PostgreSQL | `changeme_local_only` |
 | `POSTGRES_DB` | Nombre de la base de datos | `orders_stock_db` |
 | `DATABASE_URL` | Cadena de conexión SQLAlchemy/Psycopg | `postgresql+psycopg://postgres:changeme_local_only@db:5432/orders_stock_db` |
+| `POSTGRES_HOST_PORT` | Puerto del host donde se publica PostgreSQL (el contenedor `api` usa la red interna `db:5432`) | `5433` |
+| `API_HOST_PORT` | Puerto del host donde se publica la API | `8000` |
 | `JWT_SECRET_KEY` | Clave secreta para firmar tokens JWT | `replace_with_a_secure_random_secret_key` |
 | `JWT_ALGORITHM` | Algoritmo de firma JWT | `HS256` |
 | `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | Minutos de expiración del token | `60` |
@@ -51,6 +53,7 @@ Toda la configuración sensible se gestiona mediante variables de entorno (plant
    docker compose up -d --build
    ```
    Al iniciar, el contenedor `api` ejecuta automáticamente `alembic upgrade head` y levanta `uvicorn` en el puerto `8000`.
+   PostgreSQL se publica en el host por el puerto `5433` (configurable con `POSTGRES_HOST_PORT`) para no chocar con una instalación local de PostgreSQL en `5432`. Si el puerto `8000` está ocupado, cambiar `API_HOST_PORT`.
 3. Verificar salud y documentación interactiva:
    - Salud: `http://localhost:8000/health` (`{"status": "ok"}`)
    - Swagger UI: `http://localhost:8000/docs`
