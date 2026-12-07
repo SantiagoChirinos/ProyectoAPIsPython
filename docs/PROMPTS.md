@@ -110,3 +110,36 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
 - **Artefactos afectados:**
   - `specs/05-integration-and-delivery/{spec.md, plan.md, tasks.md}`
   - `tests/integration/api/test_e2e_postgres.py`, `README.md`, `memory.md`, `docs/PROMPTS.md`
+
+## Registro 08 — Revisión Integral del Repositorio
+- **Fecha:** 2026-12-06
+- **Modo:** `PLAN` (solo lectura)
+- **Feature / Contexto:** Revisión del repositorio frente al enunciado del proyecto final
+- **Prompt:** *"Este MD explica todo lo que nos están pidiendo para el proyecto [...]. Dime qué tal lo ves, dame tu opinión, ve si encuentras algunos errores, qué le puede faltar. Dame tu feedback, quiero que lo revises."*
+- **Decisiones / Resultado:**
+  - Lectura completa de dominio, aplicación, infraestructura, migraciones, Docker, pruebas y documentación; ejecución local de pruebas (`44 passed, 5 skipped`).
+  - Hallazgos H-01..H-14 (evidencia de proceso en Git, estados sin restricción en BD, `memory.md` inconsistente, falta de `.dockerignore`, pruebas monolíticas, condición de carrera en `AddOrderItemUseCase`, entre otros).
+- **Artefactos afectados:** Ninguno (solo análisis).
+
+## Registro 09 — Plan de Corrección Post-Revisión
+- **Fecha:** 2026-12-06
+- **Modo:** `PLAN`
+- **Feature / Contexto:** `06-review-hardening`
+- **Prompt:** *"Hazme un plan de lo que deberíamos hacer con respecto a tu revisión del repo y con el conocimiento que tienes de cómo tiene que ser el proyecto."*
+- **Decisiones / Resultado:**
+  - Plan en 8 fases (0–7) con ciclos `test:` → `feat:/fix:` → `refactor:` y trabajo en ramas con Pull Request.
+  - Decisiones aprobadas por el equipo: mantener `403` para pedidos ajenos (D-01), restricciones `CHECK` para estados/perfiles (D-02), `400` reglas de negocio / `422` formato (D-03), ramas + PR sin reescribir historial (D-04).
+- **Artefactos afectados:** Plan presentado para aprobación.
+
+## Registro 10 — Fase 0: Verificación y Especificación SDD
+- **Fecha:** 2026-12-06
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `06-review-hardening` — Fase 0
+- **Prompt:** *"Aprobado con tus recomendaciones, empieza por la Fase 0"*
+- **Decisiones / Resultado:**
+  - Suite completa en Docker contra PostgreSQL real: `49 passed`; `alembic current` = `0003_create_orders_tables (head)`.
+  - Nuevo hallazgo H-05: el puerto `5432` del host ya estaba ocupado en la laptop de demo (PostgreSQL local y otro contenedor), lo que impide `docker compose up` con la configuración actual.
+  - Repositorio GitHub público; la cuenta `ALEJANDRATEIXEIRA` tiene permiso de escritura (verificado con `git push --dry-run`).
+- **Artefactos afectados:**
+  - `specs/06-review-hardening/{spec.md, plan.md, tasks.md}`
+  - `docs/PROMPTS.md`
