@@ -80,10 +80,14 @@ class Order:
         )
         self.recalculate_total()
 
-    def confirm(self) -> None:
+    def ensure_can_be_confirmed(self) -> None:
+        """Check RN-02 and RN-05 without changing the order."""
         if self.status == OrderStatus.CONFIRMED:
             raise OrderAlreadyConfirmedError("Order has already been confirmed.")
         if not self.items:
             raise EmptyOrderError("Cannot confirm an empty order.")
+
+    def confirm(self) -> None:
+        self.ensure_can_be_confirmed()
         self.recalculate_total()
         self.status = OrderStatus.CONFIRMED

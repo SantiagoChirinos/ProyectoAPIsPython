@@ -1,14 +1,8 @@
 from uuid import UUID
 
 from app.application.dtos.order_dtos import OrderOutput, order_to_output
-from app.domain.enums import OrderStatus, UserRole
-from app.domain.exceptions import (
-    EmptyOrderError,
-    ForbiddenRoleError,
-    OrderAlreadyConfirmedError,
-    OrderNotFoundError,
-    ProductNotFoundError,
-)
+from app.domain.enums import UserRole
+from app.domain.exceptions import ForbiddenRoleError, OrderNotFoundError, ProductNotFoundError
 from app.domain.ports.unit_of_work import UnitOfWorkProtocol
 
 
@@ -34,10 +28,9 @@ class ConfirmOrderUseCase:
                 raise OrderNotFoundError(f"Order not found: {order_id}")
 
             order.ensure_owned_by(actor_id)
-            if order.status == OrderStatus.CONFIRMED:
-                raise OrderAlreadyConfirmedError("Order has already been confirmed.")
-            if not order.items:
-                raise EmptyOrderError("Cannot confirm an empty order.")
+            # Las reglas RN-02/RN-05 viven en el dominio; se verifican aquí, antes de
+            # bloquear filas de productos, para no tomar bloqueos que no se usarán.
+            order.ensure_can_be_confirmed()
 
             # Lock products in deterministic UUID order to prevent deadlocks
             items_sorted = sorted(order.items, key=lambda item: item.product_id)
