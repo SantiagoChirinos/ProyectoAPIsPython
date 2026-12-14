@@ -4,7 +4,8 @@ from collections.abc import Callable
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.integration.api.conftest import Headers
+from app.domain.exceptions import ConcurrentModificationError
+from tests.integration.api.conftest import ApiContext, Headers
 
 CreateProduct = Callable[..., dict]
 CreateOrder = Callable[[Headers], str]
@@ -174,6 +175,28 @@ def test_add_item_to_confirmed_order_returns_409(
     order_id, product_id = confirmed_order
 
     assert _add_item(client, alice_headers, order_id, product_id, 1).status_code == 409
+
+
+def test_add_item_concurrent_conflict_returns_409(
+    api: ApiContext,
+    alice_headers: Headers,
+    create_product: CreateProduct,
+    create_order: CreateOrder,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """H-09: dos inserciones simultáneas del mismo producto responden 409, no 500."""
+    product_id = create_product()["id"]
+    order_id = create_order(alice_headers)
+
+    def _conflict(_order):
+        raise ConcurrentModificationError("The order was modified concurrently. Retry.")
+
+    monkeypatch.setattr(api.orders, "update", _conflict)
+
+    res = _add_item(api.client, alice_headers, order_id, product_id, 1)
+
+    assert res.status_code == 409
+    assert "concurrently" in res.json()["detail"]
 
 
 # --- Propiedad del pedido (CA-06) -------------------------------------------------
