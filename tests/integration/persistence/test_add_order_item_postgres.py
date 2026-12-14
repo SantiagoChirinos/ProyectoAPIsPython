@@ -2,6 +2,8 @@
 
 Se omiten automáticamente si PostgreSQL no está disponible.
 """
+import threading
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -141,3 +143,47 @@ def test_stale_duplicate_item_insert_raises_concurrent_modification(seed: Seed) 
         order = SqlModelOrderRepository(verify).get_by_id(seed.order_id)
         assert order is not None
         assert [item.quantity for item in order.items] == [1]
+
+
+def test_concurrent_add_item_waits_for_the_order_lock_and_accumulates(seed: Seed) -> None:
+    """H-08/H-09: con FOR UPDATE, dos agregados simultáneos del mismo producto se serializan.
+
+    La transacción A bloquea el pedido y tarda en confirmar; la petición B espera el
+    bloqueo, luego lee el ítem que A ya guardó y suma la cantidad (sin 409 ni 500).
+    """
+    engine = get_engine()
+    locked = threading.Event()
+    errors: list[BaseException] = []
+
+    def slow_transaction() -> None:
+        try:
+            uow = SqlModelUnitOfWork(session_factory=lambda: Session(engine))
+            with uow:
+                order = uow.orders.get_by_id(seed.order_id, for_update=True)
+                assert order is not None
+                locked.set()
+                time.sleep(0.5)
+                order.add_item(seed.product_id, 1, Decimal("15.00"))
+                uow.orders.update(order)
+                uow.commit()
+        except BaseException as exc:  # noqa: BLE001 - se reporta en el hilo principal
+            errors.append(exc)
+            locked.set()
+
+    worker = threading.Thread(target=slow_transaction)
+    worker.start()
+    assert locked.wait(timeout=5)
+
+    started = time.monotonic()
+    result = AddOrderItemUseCase(SqlModelUnitOfWork(session_factory=lambda: Session(engine))).execute(
+        AddOrderItemInput(order_id=seed.order_id, product_id=seed.product_id, quantity=1),
+        actor_id=seed.customer_id,
+        actor_role=UserRole.CUSTOMER,
+    )
+    waited = time.monotonic() - started
+    worker.join(timeout=5)
+
+    assert errors == []
+    assert waited >= 0.3  # B esperó a que A liberara el bloqueo
+    assert [(item.product_id, item.quantity) for item in result.items] == [(seed.product_id, 2)]
+    assert result.total == Decimal("30.00")

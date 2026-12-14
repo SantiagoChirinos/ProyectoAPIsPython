@@ -27,7 +27,7 @@
 - **Puertos del host configurables:** PostgreSQL se publica en `5433` por defecto (`POSTGRES_HOST_PORT`) y la API en `8000` (`API_HOST_PORT`), para no chocar con un PostgreSQL local; la red interna sigue usando `db:5432`.
 - **Dependencias:** versiones exactas (`==`) para las dependencias directas en `requirements.txt`; `.dockerignore` evita copiar `.git`, `.env` y entornos virtuales a la imagen.
 - **Restricciones de dominio en BD:** `ck_orders_status_valid` (`PENDING`, `CONFIRMED`) y `ck_users_role_valid` (`ADMIN`, `CUSTOMER`) desde la migración `0004_status_role_constraints`. Los ids de revisión de Alembic deben tener 32 caracteres o menos (`alembic_version.version_num` es `VARCHAR(32)`); hay una prueba que lo vigila.
-- **Agregar ítems es transaccional:** `AddOrderItemUseCase` usa el `UnitOfWork` y lee el pedido con `FOR UPDATE`, igual que la confirmación; así no se puede agregar un producto a un pedido mientras se confirma. Si dos peticiones insertan el mismo producto a la vez, la violación de `uq_order_items_order_product` se traduce a `ConcurrentModificationError` → `409`.
+- **Agregar ítems es transaccional:** `AddOrderItemUseCase` usa el `UnitOfWork` y lee el pedido con `FOR UPDATE`, igual que la confirmación; así no se puede agregar un producto a un pedido mientras se confirma, y dos agregados simultáneos se serializan (se suman las cantidades). Como red de seguridad, un `INSERT` duplicado que no pase por el bloqueo viola `uq_order_items_order_product` y se traduce a `ConcurrentModificationError` → `409`.
 - **Configuración segura:** con `APP_ENV=production`, `Settings` rechaza un `JWT_SECRET_KEY` de ejemplo o de menos de 32 bytes y la API no arranca. Si `INITIAL_ADMIN_EMAIL` pertenece a un `CUSTOMER`, el arranque falla con un error explícito.
 - **Reglas de confirmación solo en el dominio:** `Order.ensure_can_be_confirmed()` (RN-02, RN-05) la usan `Order.confirm()` y `ConfirmOrderUseCase`.
 - **Decisiones de la feature 6:** ver `specs/06-review-hardening/spec.md` (D-01 a D-04).
@@ -49,7 +49,7 @@
 - Commits semánticos (Conventional Commits) y atómicos.
 
 ## 6. Última Verificación Realizada
-- **14/12/2026 (Fase 7, cierre de la feature 6, sobre `main`):** Docker: **125 passed, 0 skipped**, `alembic current` = `0004_status_role_constraints (head)`; persistencia tras `docker compose down` → `up -d` correcta (pedido `CONFIRMED`, stock descontado, un único `ADMIN`); `docs/demo.ps1`: 29/29 pasos; sin secretos versionados. Local: **112 passed, 13 skipped**.
+- **14/12/2026 (Fase 7, cierre de la feature 6, sobre `main`):** Docker: **126 passed, 0 skipped** (incluye la prueba de concurrencia con dos hilos), `alembic current` = `0004_status_role_constraints (head)`; persistencia tras `docker compose down` → `up -d` correcta (pedido `CONFIRMED`, stock descontado, un único `ADMIN`); `docs/demo.ps1`: 29/29 pasos; sin secretos versionados. Local: **112 passed, 14 skipped**.
 - **14/12/2026 (Fase 6 de la feature 6):** `docs/demo.ps1` contra la API en Docker: **29/29 pasos** con el código HTTP esperado.
 - **14/12/2026 (Fase 5 de la feature 6):** Local: **112 passed, 13 skipped**; Docker contra PostgreSQL real: **125 passed** (0 skipped), 1 advertencia externa.
 - **14/12/2026 (Fase 4 de la feature 6):** Local: **105 passed, 13 skipped**; Docker contra PostgreSQL real: **118 passed** (0 skipped), incluida la simulación de inserción concurrente sobre PostgreSQL.
