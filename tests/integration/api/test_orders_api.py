@@ -184,7 +184,7 @@ def test_add_item_concurrent_conflict_returns_409(
     create_order: CreateOrder,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """H-09: dos inserciones simultáneas del mismo producto responden 409, no 500."""
+    """H-09: un conflicto de inserción duplicada (red de seguridad) responde 409, no 500."""
     product_id = create_product()["id"]
     order_id = create_order(alice_headers)
 

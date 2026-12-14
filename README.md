@@ -111,7 +111,7 @@ flowchart LR
 - **El stock se valida al confirmar, no al agregar:** agregar ítems no reserva inventario; la verificación (RN-03) y el descuento (RN-04) ocurren juntos y de forma atómica en la confirmación, que es cuando el stock realmente se compromete.
 - **Precio unitario capturado al agregar:** cada ítem guarda `unit_price` con el precio vigente del producto al agregarlo (si se agrega otra vez el mismo producto, se suman las cantidades en un solo ítem). El total (RN-06) es la suma de `unit_price × cantidad`, calculada con `Decimal`.
 - **Precisión monetaria:** Uso de `Decimal` (2 decimales) en dominio, aplicación, esquemas y `Numeric(12, 2)` en PostgreSQL.
-- **Atomicidad y concurrencia:** `ConfirmOrderUseCase` utiliza `UnitOfWorkProtocol` (`SqlModelUnitOfWork`) con bloqueo `SELECT ... FOR UPDATE` en orden determinístico de `product_id` y rollback automático si algún producto carece de stock suficiente. `AddOrderItemUseCase` también bloquea el pedido, por lo que no se puede agregar un ítem mientras el pedido se confirma; si dos peticiones insertan el mismo producto a la vez, la segunda recibe `409` en lugar de `500`.
+- **Atomicidad y concurrencia:** `ConfirmOrderUseCase` utiliza `UnitOfWorkProtocol` (`SqlModelUnitOfWork`) con bloqueo `SELECT ... FOR UPDATE` en orden determinístico de `product_id` y rollback automático si algún producto carece de stock suficiente. `AddOrderItemUseCase` también bloquea el pedido, por lo que no se puede agregar un ítem mientras el pedido se confirma, y dos agregados simultáneos al mismo pedido se atienden uno después del otro (si es el mismo producto, se suman las cantidades). Como red de seguridad, si un `INSERT` duplicado del mismo producto llegara a la base de datos sin pasar por ese bloqueo, la restricción única se traduce a `409` en lugar de `500`.
 - **Estados y perfiles válidos en la base de datos (D-02):** restricciones `CHECK` (`ck_orders_status_valid`, `ck_users_role_valid`) además de los `Enum` del dominio. Se prefirió `CHECK` a un `ENUM` nativo de PostgreSQL (más difícil de migrar) o a una tabla de catálogo (innecesaria para dos valores fijos).
 - **Metodología SDD + TDD:** Documentación por feature en `specs/<feature>/{spec.md, plan.md, tasks.md}`, pruebas `RED -> GREEN -> REFACTOR` (visibles en el historial como commits `test:` seguidos de `feat:`/`fix:` y `refactor:`), registro de prompts en [`docs/PROMPTS.md`](docs/PROMPTS.md) y estado del proyecto en [`memory.md`](memory.md).
 
@@ -149,7 +149,7 @@ flowchart LR
 | `401` | No autenticado | Sin token, token inválido o expirado, credenciales incorrectas |
 | `403` | Autenticado pero sin permiso | `CUSTOMER` crea productos (RN-08), `ADMIN` crea pedidos, pedido de otro cliente (RN-07) |
 | `404` | Recurso inexistente | Producto o pedido con `UUID` desconocido |
-| `409` | Conflicto con el estado actual | Stock insuficiente (RN-03), pedido ya confirmado (RN-05), correo ya registrado, inserción concurrente del mismo producto |
+| `409` | Conflicto con el estado actual | Stock insuficiente (RN-03), pedido ya confirmado (RN-05), correo ya registrado, `INSERT` duplicado del mismo producto en un pedido (red de seguridad) |
 | `422` | Formato o validación del request | Precio `≤ 0`, stock negativo, `role` en el registro, contraseña corta, `UUID` mal formado |
 
 ## 13. Guion de Demostración (Sección 24)

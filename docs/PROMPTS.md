@@ -242,7 +242,20 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
 - **Feature / Contexto:** `06-review-hardening` — Fase 7
 - **Prompt:** el mismo del Registro 14 (continuación).
 - **Decisiones / Resultado:**
-  - Sobre `main` con todas las fases fusionadas: Docker `125 passed, 0 skipped`; persistencia correcta tras `down` → `up -d`; `docs/demo.ps1` 29/29; sin secretos versionados.
+  - Sobre `main` con todas las fases fusionadas: Docker `125 passed, 0 skipped` (`126` tras el Registro 18); persistencia correcta tras `down` → `up -d`; `docs/demo.ps1` 29/29; sin secretos versionados.
   - Checklist de la Sección 21 completo en lo verificable; el ensayo de la demo y la defensa y la entrega de la URL quedan a cargo del equipo.
 - **Artefactos afectados:**
   - `specs/06-review-hardening/tasks.md`, `memory.md`, `docs/PROMPTS.md`
+
+## Registro 18 — Precisión sobre la Concurrencia al Agregar Ítems
+- **Fecha:** 2026-12-14
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `06-review-hardening` — revisión del cierre (H-08, H-09)
+- **Prompt:** el mismo del Registro 14 (continuación; revisión antes de publicar).
+- **Decisiones / Resultado:**
+  - Se añade una prueba con dos hilos sobre PostgreSQL: con el bloqueo `FOR UPDATE`, la segunda petición espera y suma la cantidad (`200`). Quitando el bloqueo, la prueba falla con `ConcurrentModificationError`.
+  - Se corrige la redacción del Registro 14, `README.md` y `memory.md`: el comportamiento normal es la serialización; el `409` es una red de seguridad ante un `INSERT` duplicado que no pase por el bloqueo.
+  - `tasks.md`: la fusión sin revisión en GitHub fue a pedido de Alejandra Teixeira (no una decisión del equipo).
+- **Artefactos afectados:**
+  - `tests/integration/persistence/test_add_order_item_postgres.py`, `tests/integration/api/test_orders_api.py`
+  - `README.md`, `memory.md`, `specs/06-review-hardening/tasks.md`, `docs/PROMPTS.md`

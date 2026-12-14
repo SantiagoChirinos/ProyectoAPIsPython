@@ -35,6 +35,7 @@
 - [x] **RED:** prueba API (`ConcurrentModificationError` → `409`): `test_add_item_concurrent_conflict_returns_409`; y prueba sobre PostgreSQL real (`test_add_order_item_postgres.py`) que simula una lectura desactualizada y un segundo `INSERT` del mismo producto. Falló por la razón esperada: la excepción no existía.
 - [x] **GREEN:** `ConcurrentModificationError`, `AddOrderItemUseCase(uow)` con `for_update=True`, el repositorio traduce solo la violación de `uq_order_items_order_product` (otras `IntegrityError` se relanzan), handler `409` y wiring con `get_unit_of_work`.
 - [x] Verificar suite completa en Docker: `118 passed` (0 skipped); local `105 passed, 13 skipped`.
+- [x] Prueba adicional con dos hilos sobre PostgreSQL (`test_concurrent_add_item_waits_for_the_order_lock_and_accumulates`): la segunda petición espera el bloqueo y suma la cantidad. Sin `for_update=True` la misma prueba falla con `ConcurrentModificationError`, lo que confirma que el `409` es la red de seguridad y la serialización es el comportamiento normal.
 
 ## Fase 5: Refactor y configuración (14/12/2026)
 - [x] **REFACTOR:** imports al inicio en `repositories.py` y `mappers.py` (no queda ningún import a mitad de archivo en `app/`).
@@ -48,11 +49,11 @@
 - [x] `README.md`: tabla de códigos HTTP (sección 12), decisiones de diseño ampliadas con D-01, D-02 y D-03 (sección 9), guion de demo (sección 13 + `docs/demo.ps1`, que comprueba el código de cada paso; probado: 29/29 pasos correctos contra la API en Docker), variables `POSTGRES_HOST_PORT`/`API_HOST_PORT` (ya en Fase 1) y nota de `JWT_SECRET_KEY` en producción. El ejemplo de login usa `curl.exe` (en Windows PowerShell 5.1 `curl` es un alias de `Invoke-WebRequest`).
 - [x] `docs/PROMPTS.md` y `memory.md` actualizados.
 - [x] H-01: el historial de las fases 2 a 5 muestra ciclos `test:` → `feat:`/`fix:` → `refactor:` y `PROMPTS.md` registra un prompt por fase. Queda fuera del alcance del agente la participación de ambos integrantes en el historial.
-- Nota sobre D-04: las fases 0 a 3 se publicaron como ramas con PR (#1 y #2); por decisión del equipo del 14/12/2026 (plazo de entrega), todas las ramas se fusionaron en `main` localmente con `--no-ff`, sin revisión previa en GitHub.
+- Nota sobre D-04: las fases 0 a 3 se publicaron como ramas con PR (#1 y #2); a pedido de Alejandra Teixeira el 14/12/2026 (plazo de entrega), todas las ramas se fusionaron en `main` localmente con `--no-ff`, sin revisión previa en GitHub.
 
 ## Fase 7: Verificación final y entrega (14/12/2026)
 - [x] Persistencia tras `docker compose down` → `up -d`: el pedido de la demo sigue `CONFIRMED` con total `81.00`, el stock descontado (Teclado 3, Mouse 2) y hay un único `ADMIN`.
-- [x] `docker compose exec -T api pytest` al 100 %: **125 passed, 0 skipped**; `alembic current` = `0004_status_role_constraints (head)`. Local: `112 passed, 13 skipped`.
+- [x] `docker compose exec -T api pytest` al 100 %: **126 passed, 0 skipped**; `alembic current` = `0004_status_role_constraints (head)`. Local: `112 passed, 14 skipped`.
 - [x] Checklist de la Sección 21 (parte verificable por el agente):
   - [x] Construcción correcta de la aplicación (`docker compose up -d --build`).
   - [x] Funcionamiento de PostgreSQL (migraciones, restricciones y persistencia).
