@@ -1,0 +1,22 @@
+# Control de versiones y secretos: nunca deben entrar en la imagen.
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+
+# Entornos virtuales y artefactos de Python.
+.venv
+venv
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+
+# Configuración de editores y herramientas locales.
+.idea
+.vscode
+.claude
+
+# Importante: tests/ y alembic/ NO se excluyen. El contenedor ejecuta
+# `alembic upgrade head` al arrancar y `pytest` para la demo de pruebas.

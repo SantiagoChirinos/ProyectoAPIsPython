@@ -3,7 +3,8 @@
 ## 1. Proyecto e Integrantes
 - **Proyecto:** API de Gestión de Pedidos y Stock (UCAB — Desarrollo de APIs con Python).
 - **Integrantes:** Alejandra Teixeira, Santiago Chirinos.
-- **Repositorio:** Rama `master` (pendiente primer commit).
+- **Repositorio:** `https://github.com/SantiagoChirinos/ProyectoAPIsPython` (público). Rama principal `main`; los cambios entran por ramas de trabajo + Pull Request revisado por el otro integrante.
+- **Entrega:** 16/12/2026 23:59.
 
 ## 2. Estado Actual
 - **Feature 1 (`01-project-setup`):** **Completada y verificada**.
@@ -11,6 +12,7 @@
 - **Feature 3 (`03-products-and-stock`):** **Completada y verificada**.
 - **Feature 4 (`04-orders-and-confirmation`):** **Completada y verificada**.
 - **Feature 5 (`05-integration-and-delivery`):** **Completada y verificada** (prueba E2E HTTP sobre PostgreSQL real, persistencia verificada tras `docker compose down` → `docker compose up -d`, `README.md` completo con los 11 apartados obligatorios y auditoría de seguridad).
+- **Feature 6 (`06-review-hardening`):** **En curso.** Correcciones derivadas de la revisión del 06/12/2026 (hallazgos H-01 a H-14). Fases 0 y 1 completadas; siguiente: Fase 2 (una prueba por caso).
 
 ## 3. Decisiones Arquitectónicas y Técnicas Tomadas
 - **Arquitectura Hexagonal estricta:** `app/domain/` y `app/application/` son Python puro (cero dependencias de FastAPI, SQLModel, SQLAlchemy, PyJWT o argon2-cffi).
@@ -22,6 +24,9 @@
 - **Control de stock:** Endpoints `GET /products/{id}/stock` y `PATCH /products/{id}/stock` restringidos exclusivamente al perfil `ADMIN`.
 - **Pedidos y consistencia:** Precios y totales con `Decimal`; confirmación atómica mediante `UnitOfWorkProtocol` y `SELECT ... FOR UPDATE` en PostgreSQL.
 - **Persistencia y contenedores:** PostgreSQL 16 en Docker Compose con volumen persistente `postgres_data` y migraciones gestionadas con Alembic.
+- **Puertos del host configurables:** PostgreSQL se publica en `5433` por defecto (`POSTGRES_HOST_PORT`) y la API en `8000` (`API_HOST_PORT`), para no chocar con un PostgreSQL local; la red interna sigue usando `db:5432`.
+- **Dependencias:** versiones exactas (`==`) para las dependencias directas en `requirements.txt`; `.dockerignore` evita copiar `.git`, `.env` y entornos virtuales a la imagen.
+- **Decisiones de la feature 6:** ver `specs/06-review-hardening/spec.md` (D-01 a D-04).
 
 ## 4. Roadmap de Features y Progreso
 | Feature | Estado | Artefactos SDD |
@@ -31,6 +36,7 @@
 | `03-products-and-stock` | Completada | `specs/03-products-and-stock/{spec.md, plan.md, tasks.md}` |
 | `04-orders-and-confirmation` | Completada | `specs/04-orders-and-confirmation/{spec.md, plan.md, tasks.md}` |
 | `05-integration-and-delivery` | Completada | `specs/05-integration-and-delivery/{spec.md, plan.md, tasks.md}` |
+| `06-review-hardening` | En curso (Fases 0–1 completadas) | `specs/06-review-hardening/{spec.md, plan.md, tasks.md}` |
 
 ## 5. Restricciones Vigentes
 - Prohibido versionar archivos `.env`, secretos, tokens o contraseñas reales.
@@ -39,6 +45,10 @@
 - Commits semánticos (Conventional Commits) y atómicos.
 
 ## 6. Última Verificación Realizada
+- **06/12/2026 (Fase 1 de la feature 6):** `docker compose up -d --build` con el `5432` del host ocupado → `db` publicado en `5433` y `api` en `8000`; imagen sin `.git` ni `.env` (con `tests/` y `alembic/`); `GET /health` → `200`; `alembic current` = `0003_create_orders_tables (head)`; `pytest` en contenedor: **49 passed**. Instalación local en Windows (Python 3.11) con `requirements.txt` fijado: **44 passed, 5 skipped**.
+- **06/12/2026 (Fase 0 de la feature 6):** suite completa en Docker contra PostgreSQL real: **49 passed**; `alembic current` = `0003_create_orders_tables (head)`; `GET /health` → `200`.
+
+Verificación anterior (cierre de la feature 5):
 - `.venv\Scripts\python.exe -m pytest -q`: **44 passed, 5 skipped** (local; pruebas de Postgres se ejecutan en Docker).
 - `docker compose exec -T api alembic current`: `0003_create_orders_tables (head)`.
 - `docker compose exec -T api pytest -v`: **49 passed** en contenedor contra PostgreSQL real (0 skipped, 0 failed), incluyendo `test_e2e_postgres.py`.
@@ -46,4 +56,5 @@
 - `git status -s`: sin `.env`, `.venv` ni secretos rastreados.
 
 ## 7. Próximo Paso
-- Realizar commits semánticos en Git, subir al repositorio de GitHub del equipo y preparar la defensa oral.
+- Fase 2 de `06-review-hardening` (una prueba por caso) y luego fases 3 a 7 según `specs/06-review-hardening/tasks.md`.
+- Preparar la demo (Sección 24 del enunciado) y la defensa individual.
