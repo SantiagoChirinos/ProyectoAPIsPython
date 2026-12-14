@@ -43,7 +43,7 @@ def _create_order(fakes: Fakes, customer_id: UUID = ALICE_ID) -> UUID:
 
 
 def _add_item(fakes: Fakes, order_id: UUID, product_id: UUID, quantity: int, actor_id=ALICE_ID):
-    return AddOrderItemUseCase(fakes.orders, fakes.products).execute(
+    return AddOrderItemUseCase(fakes.uow).execute(
         AddOrderItemInput(order_id=order_id, product_id=product_id, quantity=quantity),
         actor_id=actor_id,
         actor_role=UserRole.CUSTOMER,
@@ -161,6 +161,28 @@ def test_reconfirm_confirmed_order_raises_and_keeps_stock(
         _confirm(fakes, order_id)
 
     assert fakes.products.get_by_id(product_id).available_stock == 7
+
+
+def test_add_item_locks_the_order_and_commits_in_one_transaction(fakes: Fakes) -> None:
+    """H-08: el pedido se lee con FOR UPDATE para serializarse con la confirmación."""
+    product_id = _create_product(fakes, "Keyboard", "50.00", 10)
+    order_id = _create_order(fakes)
+
+    _add_item(fakes, order_id, product_id, 2)
+
+    assert fakes.orders.locked_reads == [order_id]
+    assert fakes.uow.commits == 1
+
+
+def test_add_item_does_not_commit_when_a_rule_fails(fakes: Fakes) -> None:
+    product_id = _create_product(fakes, "Keyboard", "50.00", 10)
+    order_id = _create_order(fakes)
+
+    with pytest.raises(InvalidQuantityError):
+        _add_item(fakes, order_id, product_id, 0)
+
+    assert fakes.uow.commits == 0
+    assert fakes.orders.get_by_id(order_id).items == []
 
 
 def test_add_item_to_confirmed_order_raises(

@@ -30,11 +30,11 @@
 - [x] Hallazgo durante GREEN: el id `0004_add_status_and_role_constraints` (36 caracteres) no cabe en `alembic_version.version_num` (`VARCHAR(32)`) y la API no arrancaba. PostgreSQL revirtió la migración completa (DDL transaccional). Se acortó el id y se añadió la prueba `test_alembic_revision_ids_fit_in_version_table`.
 - [x] Verificar `alembic current` = `0004_status_role_constraints (head)`, `downgrade -1` elimina ambas restricciones y `upgrade head` las recrea sobre una base con datos. Suite: local `102 passed, 11 skipped`; Docker `113 passed`.
 
-## Fase 4: Concurrencia al agregar ítems
-- [ ] **RED:** prueba unitaria (`for_update=True` + `commit()` vía UnitOfWork).
-- [ ] **RED:** prueba API (`ConcurrentModificationError` → `409`).
-- [ ] **GREEN:** `ConcurrentModificationError`, `AddOrderItemUseCase` con UnitOfWork, repositorio, handler y wiring.
-- [ ] Verificar suite completa en Docker.
+## Fase 4: Concurrencia al agregar ítems (14/12/2026)
+- [x] **RED:** prueba unitaria (`for_update=True` + `commit()` vía UnitOfWork): `test_add_item_locks_the_order_and_commits_in_one_transaction` y `test_add_item_does_not_commit_when_a_rule_fails`. Los fakes registran las lecturas con bloqueo (`locked_reads`) y los `commits`.
+- [x] **RED:** prueba API (`ConcurrentModificationError` → `409`): `test_add_item_concurrent_conflict_returns_409`; y prueba sobre PostgreSQL real (`test_add_order_item_postgres.py`) que simula una lectura desactualizada y un segundo `INSERT` del mismo producto. Falló por la razón esperada: la excepción no existía.
+- [x] **GREEN:** `ConcurrentModificationError`, `AddOrderItemUseCase(uow)` con `for_update=True`, el repositorio traduce solo la violación de `uq_order_items_order_product` (otras `IntegrityError` se relanzan), handler `409` y wiring con `get_unit_of_work`.
+- [x] Verificar suite completa en Docker: `118 passed` (0 skipped); local `105 passed, 13 skipped`.
 
 ## Fase 5: Refactor y configuración
 - [ ] **REFACTOR:** imports al inicio en `repositories.py` y `mappers.py`.

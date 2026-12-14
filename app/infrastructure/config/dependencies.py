@@ -149,14 +149,10 @@ def get_create_order_use_case(
 
 
 def get_add_order_item_use_case(
-    order_repository: OrderRepositoryProtocol = Depends(get_order_repository),
-    product_repository: ProductRepositoryProtocol = Depends(get_product_repository),
+    uow: UnitOfWorkProtocol = Depends(get_unit_of_work),
 ) -> AddOrderItemUseCase:
-    """Provide AddOrderItemUseCase."""
-    return AddOrderItemUseCase(
-        order_repository=order_repository,
-        product_repository=product_repository,
-    )
+    """Provide AddOrderItemUseCase (transactional, locks the order row)."""
+    return AddOrderItemUseCase(uow=uow)
 
 
 def get_confirm_order_use_case(

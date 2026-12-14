@@ -189,3 +189,19 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
   - `alembic/versions/0004_status_role_constraints.py`, `app/infrastructure/persistence/models.py`
   - `tests/integration/persistence/test_db_constraints_postgres.py`, `tests/unit/infrastructure/test_persistence_models.py`, `tests/unit/test_alembic_config.py`
   - `specs/06-review-hardening/{plan.md, tasks.md}`, `memory.md`, `docs/PROMPTS.md`
+
+## Registro 14 — Fusión en `main` y Fase 4: Concurrencia al Agregar Ítems
+- **Fecha:** 2026-12-14
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `06-review-hardening` — Fase 4 (RF-02, RF-03; hallazgos H-08 y H-09)
+- **Prompt:** *"hay que terminar todo lo que teniamos propuesto, entonces fusiona en el repo todo lo que todavia no esta fusionado y encargate de hacer lo que todavia falta"*
+- **Decisiones / Resultado:**
+  - Las ramas de las fases 0 a 3 se fusionan en `main` en orden con `--no-ff` (un merge commit por fase).
+  - **RED:** pruebas unitarias (lectura con bloqueo y un solo `commit`), prueba API (`409`) y prueba sobre PostgreSQL que simula una lectura desactualizada seguida de un `INSERT` duplicado.
+  - **GREEN:** `AddOrderItemUseCase` pasa a usar el `UnitOfWork` con `for_update=True`; el repositorio traduce únicamente la violación de `uq_order_items_order_product` a `ConcurrentModificationError` (`409`).
+  - Verificación: local `105 passed, 13 skipped`; Docker `118 passed`.
+- **Artefactos afectados:**
+  - `app/domain/exceptions.py`, `app/application/use_cases/orders/add_order_item.py`
+  - `app/infrastructure/persistence/repositories/order_repository.py`, `app/infrastructure/http/exception_handlers.py`, `app/infrastructure/config/dependencies.py`
+  - `tests/fakes/in_memory_orders.py`, `tests/unit/application/test_orders_use_cases.py`, `tests/integration/api/test_orders_api.py`, `tests/integration/persistence/test_add_order_item_postgres.py`
+  - `specs/06-review-hardening/tasks.md`, `memory.md`, `docs/PROMPTS.md`
