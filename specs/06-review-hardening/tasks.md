@@ -44,9 +44,11 @@
 - [x] Extra: `alembic.ini` usa `path_separator` (elimina el `DeprecationWarning` de Alembic).
 - [x] Verificación: local `112 passed, 13 skipped`; Docker `125 passed` (0 skipped), 1 advertencia externa (Starlette/httpx).
 
-## Fase 6: Documentación
-- [ ] `README.md`: códigos HTTP, decisiones de diseño, guion de demo, nuevas variables.
-- [ ] `docs/PROMPTS.md` y `memory.md` actualizados.
+## Fase 6: Documentación (14/12/2026)
+- [x] `README.md`: tabla de códigos HTTP (sección 12), decisiones de diseño ampliadas con D-01, D-02 y D-03 (sección 9), guion de demo (sección 13 + `docs/demo.ps1`, que comprueba el código de cada paso; probado: 29/29 pasos correctos contra la API en Docker), variables `POSTGRES_HOST_PORT`/`API_HOST_PORT` (ya en Fase 1) y nota de `JWT_SECRET_KEY` en producción. El ejemplo de login usa `curl.exe` (en Windows PowerShell 5.1 `curl` es un alias de `Invoke-WebRequest`).
+- [x] `docs/PROMPTS.md` y `memory.md` actualizados.
+- [x] H-01: el historial de las fases 2 a 5 muestra ciclos `test:` → `feat:`/`fix:` → `refactor:` y `PROMPTS.md` registra un prompt por fase. Queda fuera del alcance del agente la participación de ambos integrantes en el historial.
+- Nota sobre D-04: las fases 0 a 3 se publicaron como ramas con PR (#1 y #2); por decisión del equipo del 14/12/2026 (plazo de entrega), todas las ramas se fusionaron en `main` localmente con `--no-ff`, sin revisión previa en GitHub.
 
 ## Fase 7: Verificación final y entrega
 - [ ] Persistencia tras `docker compose down` → `up -d`.
