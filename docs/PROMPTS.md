@@ -235,3 +235,14 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
 - **Artefactos afectados:**
   - `README.md`, `docs/demo.ps1`
   - `specs/06-review-hardening/tasks.md`, `memory.md`, `docs/PROMPTS.md`
+
+## Registro 17 — Fase 7: Verificación Final
+- **Fecha:** 2026-12-14
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `06-review-hardening` — Fase 7
+- **Prompt:** el mismo del Registro 14 (continuación).
+- **Decisiones / Resultado:**
+  - Sobre `main` con todas las fases fusionadas: Docker `125 passed, 0 skipped`; persistencia correcta tras `down` → `up -d`; `docs/demo.ps1` 29/29; sin secretos versionados.
+  - Checklist de la Sección 21 completo en lo verificable; el ensayo de la demo y la defensa y la entrega de la URL quedan a cargo del equipo.
+- **Artefactos afectados:**
+  - `specs/06-review-hardening/tasks.md`, `memory.md`, `docs/PROMPTS.md`

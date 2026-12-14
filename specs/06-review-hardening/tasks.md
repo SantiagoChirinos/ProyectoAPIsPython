@@ -50,9 +50,18 @@
 - [x] H-01: el historial de las fases 2 a 5 muestra ciclos `test:` → `feat:`/`fix:` → `refactor:` y `PROMPTS.md` registra un prompt por fase. Queda fuera del alcance del agente la participación de ambos integrantes en el historial.
 - Nota sobre D-04: las fases 0 a 3 se publicaron como ramas con PR (#1 y #2); por decisión del equipo del 14/12/2026 (plazo de entrega), todas las ramas se fusionaron en `main` localmente con `--no-ff`, sin revisión previa en GitHub.
 
-## Fase 7: Verificación final y entrega
-- [ ] Persistencia tras `docker compose down` → `up -d`.
-- [ ] `docker compose exec -T api pytest -v` al 100 % (0 skipped).
-- [ ] Checklist de la Sección 21 completo.
-- [ ] Ensayo de demo (Sección 24) y simulacro de defensa individual.
-- [ ] Entrega de la URL antes del 16/12/2026 23:59.
+## Fase 7: Verificación final y entrega (14/12/2026)
+- [x] Persistencia tras `docker compose down` → `up -d`: el pedido de la demo sigue `CONFIRMED` con total `81.00`, el stock descontado (Teclado 3, Mouse 2) y hay un único `ADMIN`.
+- [x] `docker compose exec -T api pytest` al 100 %: **125 passed, 0 skipped**; `alembic current` = `0004_status_role_constraints (head)`. Local: `112 passed, 13 skipped`.
+- [x] Checklist de la Sección 21 (parte verificable por el agente):
+  - [x] Construcción correcta de la aplicación (`docker compose up -d --build`).
+  - [x] Funcionamiento de PostgreSQL (migraciones, restricciones y persistencia).
+  - [x] Ejecución correcta de las pruebas.
+  - [x] Funcionamiento de OAuth2 y JWT (`docs/demo.ps1`, pasos 1 y 2).
+  - [x] Funcionamiento de los perfiles `ADMIN` y `CUSTOMER`.
+  - [x] Ausencia de secretos versionados (solo `.env.example`).
+  - [x] Consistencia de la documentación (`README.md`, `memory.md`, `docs/PROMPTS.md`, `specs/`).
+  - [x] Funcionamiento de las operaciones principales (`docs/demo.ps1`: 29/29 pasos).
+  - [x] Repositorio público.
+- [ ] Ensayo de demo (Sección 24) en la laptop de la demostración y simulacro de defensa individual — **a cargo de cada integrante**.
+- [ ] Entrega de la URL antes del 16/12/2026 23:59 — **a cargo del equipo**.
