@@ -1,4 +1,14 @@
-from app.infrastructure.config.settings import Settings, get_settings
+import pytest
+from pydantic import ValidationError
+
+from app.infrastructure.config.settings import (
+    EXAMPLE_JWT_SECRET_KEY,
+    MIN_JWT_SECRET_BYTES,
+    Settings,
+    get_settings,
+)
+
+STRONG_SECRET = "s" * MIN_JWT_SECRET_BYTES
 
 
 def test_settings_reads_environment_variables(monkeypatch) -> None:
@@ -31,3 +41,29 @@ def test_get_settings_returns_cached_instance() -> None:
         assert first is second
     finally:
         get_settings.cache_clear()
+
+
+def test_development_default_secret_is_long_enough_for_hs256() -> None:
+    settings = Settings(_env_file=None)
+
+    assert len(settings.jwt_secret_key.encode()) >= MIN_JWT_SECRET_BYTES
+
+
+@pytest.mark.parametrize(
+    "secret",
+    [EXAMPLE_JWT_SECRET_KEY, Settings.model_fields["jwt_secret_key"].default, "short-secret"],
+    ids=["example_value", "development_default", "too_short"],
+)
+def test_production_rejects_insecure_jwt_secret(monkeypatch, secret: str) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET_KEY", secret)
+
+    with pytest.raises(ValidationError, match="JWT_SECRET_KEY"):
+        Settings(_env_file=None)
+
+
+def test_production_accepts_a_strong_jwt_secret(monkeypatch) -> None:
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET_KEY", STRONG_SECRET)
+
+    assert Settings(_env_file=None).jwt_secret_key == STRONG_SECRET
