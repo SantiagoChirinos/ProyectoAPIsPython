@@ -14,9 +14,12 @@ class InMemoryOrderRepository:
 
     def __init__(self) -> None:
         self._orders: dict[UUID, Order] = {}
+        # Pedidos leídos con bloqueo (`for_update=True`), para verificar el uso de FOR UPDATE.
+        self.locked_reads: list[UUID] = []
 
     def get_by_id(self, order_id: UUID, *, for_update: bool = False) -> Order | None:
-        _ = for_update
+        if for_update:
+            self.locked_reads.append(order_id)
         order = self._orders.get(order_id)
         return deepcopy(order) if order is not None else None
 
@@ -56,6 +59,7 @@ class InMemoryUnitOfWork:
         self.products = products
         self.orders = orders
         self._committed = False
+        self.commits = 0
         self._products_snapshot: dict = {}
         self._orders_snapshot: dict = {}
 
@@ -76,6 +80,7 @@ class InMemoryUnitOfWork:
 
     def commit(self) -> None:
         self._committed = True
+        self.commits += 1
 
     def rollback(self) -> None:
         self.products._products = deepcopy(self._products_snapshot)
