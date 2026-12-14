@@ -205,3 +205,20 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
   - `app/infrastructure/persistence/repositories/order_repository.py`, `app/infrastructure/http/exception_handlers.py`, `app/infrastructure/config/dependencies.py`
   - `tests/fakes/in_memory_orders.py`, `tests/unit/application/test_orders_use_cases.py`, `tests/integration/api/test_orders_api.py`, `tests/integration/persistence/test_add_order_item_postgres.py`
   - `specs/06-review-hardening/tasks.md`, `memory.md`, `docs/PROMPTS.md`
+
+## Registro 15 — Fase 5: Refactor y Configuración Segura
+- **Fecha:** 2026-12-14
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `06-review-hardening` — Fase 5 (RNF-03, RF-04, RF-05; hallazgos H-10 a H-13)
+- **Prompt:** el mismo del Registro 14 (continuación).
+- **Decisiones / Resultado:**
+  - **RED:** pruebas de `Settings` en producción (valor de ejemplo, valor de desarrollo y secreto corto → error; secreto fuerte → aceptado), del `ADMIN` inicial con correo de `CUSTOMER` y de `Order.ensure_can_be_confirmed()`.
+  - **GREEN:** `model_validator` en `Settings` (≥ 32 bytes, RFC 7518) y error explícito en `EnsureInitialAdminUseCase`.
+  - **REFACTOR:** reglas RN-02/RN-05 solo en el dominio; imports al inicio de `repositories.py` y `mappers.py`; `alembic.ini` con `path_separator`.
+  - Verificación: local `112 passed, 13 skipped`; Docker `125 passed`; advertencias de 108 a 1.
+- **Artefactos afectados:**
+  - `app/infrastructure/config/settings.py`, `.env.example`, `alembic.ini`
+  - `app/application/use_cases/auth/ensure_initial_admin.py`, `app/application/use_cases/orders/confirm_order.py`, `app/domain/entities/order.py`
+  - `app/domain/ports/repositories.py`, `app/infrastructure/persistence/mappers.py`
+  - `tests/unit/test_settings.py`, `tests/unit/application/test_ensure_initial_admin.py`, `tests/unit/domain/test_order_entity.py`
+  - `specs/06-review-hardening/tasks.md`, `memory.md`, `docs/PROMPTS.md`

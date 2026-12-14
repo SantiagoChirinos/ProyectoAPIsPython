@@ -3,6 +3,7 @@ from uuid import uuid4
 from app.application.dtos.auth_dtos import UserOutput
 from app.domain.entities.user import User
 from app.domain.enums import UserRole
+from app.domain.exceptions import InvalidUserDataError
 from app.domain.ports.repositories import UserRepositoryProtocol
 from app.domain.ports.security import ClockProtocol, PasswordHasherProtocol
 
@@ -24,6 +25,11 @@ class EnsureInitialAdminUseCase:
         normalized_email = email.strip().lower()
         existing = self._user_repository.get_by_email(normalized_email)
         if existing is not None:
+            if existing.role != UserRole.ADMIN:
+                raise InvalidUserDataError(
+                    f"INITIAL_ADMIN_EMAIL '{normalized_email}' belongs to a "
+                    f"{existing.role.value} user; configure a different email."
+                )
             return UserOutput(
                 id=existing.id,
                 email=existing.email,

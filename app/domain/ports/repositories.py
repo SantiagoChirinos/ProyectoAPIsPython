@@ -1,6 +1,8 @@
 from typing import Protocol, runtime_checkable
 from uuid import UUID
 
+from app.domain.entities.order import Order
+from app.domain.entities.product import Product
 from app.domain.entities.user import User
 
 
@@ -14,8 +16,6 @@ class UserRepositoryProtocol(Protocol):
 
     def save(self, user: User) -> User: ...
 
-from app.domain.entities.product import Product
-
 
 @runtime_checkable
 class ProductRepositoryProtocol(Protocol):
@@ -28,8 +28,6 @@ class ProductRepositoryProtocol(Protocol):
     def save(self, product: Product) -> Product: ...
 
     def update(self, product: Product) -> Product: ...
-
-from app.domain.entities.order import Order
 
 
 @runtime_checkable

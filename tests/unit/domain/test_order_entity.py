@@ -69,6 +69,21 @@ def test_order_confirm_rules_empty_and_already_confirmed() -> None:
         order.add_item(product_id=uuid4(), quantity=1, unit_price=Decimal("5.00"))
 
 
+def test_ensure_can_be_confirmed_checks_rules_without_changing_state() -> None:
+    order = Order(id=uuid4(), customer_id=uuid4(), created_at=datetime.now(timezone.utc))
+
+    with pytest.raises(EmptyOrderError):
+        order.ensure_can_be_confirmed()
+
+    order.add_item(product_id=uuid4(), quantity=1, unit_price=Decimal("10.00"))
+    order.ensure_can_be_confirmed()
+    assert order.status == OrderStatus.PENDING
+
+    order.confirm()
+    with pytest.raises(OrderAlreadyConfirmedError):
+        order.ensure_can_be_confirmed()
+
+
 def test_order_ownership_validation() -> None:
     owner_id = uuid4()
     other_id = uuid4()
