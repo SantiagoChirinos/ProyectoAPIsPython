@@ -12,7 +12,7 @@
 - **Feature 3 (`03-products-and-stock`):** **Completada y verificada**.
 - **Feature 4 (`04-orders-and-confirmation`):** **Completada y verificada**.
 - **Feature 5 (`05-integration-and-delivery`):** **Completada y verificada** (prueba E2E HTTP sobre PostgreSQL real, persistencia verificada tras `docker compose down` → `docker compose up -d`, `README.md` completo con los 11 apartados obligatorios y auditoría de seguridad).
-- **Feature 6 (`06-review-hardening`):** **En curso.** Correcciones derivadas de la revisión del 06/12/2026 (hallazgos H-01 a H-14). Fases 0 a 4 completadas; siguiente: Fase 5 (refactor y configuración).
+- **Feature 6 (`06-review-hardening`):** **En curso.** Correcciones derivadas de la revisión del 06/12/2026 (hallazgos H-01 a H-14). Fases 0 a 5 completadas; siguiente: Fase 6 (documentación).
 
 ## 3. Decisiones Arquitectónicas y Técnicas Tomadas
 - **Arquitectura Hexagonal estricta:** `app/domain/` y `app/application/` son Python puro (cero dependencias de FastAPI, SQLModel, SQLAlchemy, PyJWT o argon2-cffi).
@@ -28,6 +28,8 @@
 - **Dependencias:** versiones exactas (`==`) para las dependencias directas en `requirements.txt`; `.dockerignore` evita copiar `.git`, `.env` y entornos virtuales a la imagen.
 - **Restricciones de dominio en BD:** `ck_orders_status_valid` (`PENDING`, `CONFIRMED`) y `ck_users_role_valid` (`ADMIN`, `CUSTOMER`) desde la migración `0004_status_role_constraints`. Los ids de revisión de Alembic deben tener 32 caracteres o menos (`alembic_version.version_num` es `VARCHAR(32)`); hay una prueba que lo vigila.
 - **Agregar ítems es transaccional:** `AddOrderItemUseCase` usa el `UnitOfWork` y lee el pedido con `FOR UPDATE`, igual que la confirmación; así no se puede agregar un producto a un pedido mientras se confirma. Si dos peticiones insertan el mismo producto a la vez, la violación de `uq_order_items_order_product` se traduce a `ConcurrentModificationError` → `409`.
+- **Configuración segura:** con `APP_ENV=production`, `Settings` rechaza un `JWT_SECRET_KEY` de ejemplo o de menos de 32 bytes y la API no arranca. Si `INITIAL_ADMIN_EMAIL` pertenece a un `CUSTOMER`, el arranque falla con un error explícito.
+- **Reglas de confirmación solo en el dominio:** `Order.ensure_can_be_confirmed()` (RN-02, RN-05) la usan `Order.confirm()` y `ConfirmOrderUseCase`.
 - **Decisiones de la feature 6:** ver `specs/06-review-hardening/spec.md` (D-01 a D-04).
 
 ## 4. Roadmap de Features y Progreso
@@ -38,7 +40,7 @@
 | `03-products-and-stock` | Completada | `specs/03-products-and-stock/{spec.md, plan.md, tasks.md}` |
 | `04-orders-and-confirmation` | Completada | `specs/04-orders-and-confirmation/{spec.md, plan.md, tasks.md}` |
 | `05-integration-and-delivery` | Completada | `specs/05-integration-and-delivery/{spec.md, plan.md, tasks.md}` |
-| `06-review-hardening` | En curso (Fases 0–4 completadas) | `specs/06-review-hardening/{spec.md, plan.md, tasks.md}` |
+| `06-review-hardening` | En curso (Fases 0–5 completadas) | `specs/06-review-hardening/{spec.md, plan.md, tasks.md}` |
 
 ## 5. Restricciones Vigentes
 - Prohibido versionar archivos `.env`, secretos, tokens o contraseñas reales.
@@ -47,6 +49,7 @@
 - Commits semánticos (Conventional Commits) y atómicos.
 
 ## 6. Última Verificación Realizada
+- **14/12/2026 (Fase 5 de la feature 6):** Local: **112 passed, 13 skipped**; Docker contra PostgreSQL real: **125 passed** (0 skipped), 1 advertencia externa.
 - **14/12/2026 (Fase 4 de la feature 6):** Local: **105 passed, 13 skipped**; Docker contra PostgreSQL real: **118 passed** (0 skipped), incluida la simulación de inserción concurrente sobre PostgreSQL.
 - **07/12/2026 (Fase 3 de la feature 6):** `alembic current` = `0004_status_role_constraints (head)`; `downgrade -1` / `upgrade head` correctos. Local: **102 passed, 11 skipped**; Docker contra PostgreSQL real: **113 passed** (0 skipped).
 - **07/12/2026 (Fase 2 de la feature 6):** pruebas divididas en una función por caso, con matrices de trazabilidad `CA → prueba`. Local: **99 passed, 5 skipped**; Docker contra PostgreSQL real: **104 passed** (0 skipped).
@@ -61,5 +64,5 @@ Verificación anterior (cierre de la feature 5):
 - `git status -s`: sin `.env`, `.venv` ni secretos rastreados.
 
 ## 7. Próximo Paso
-- Fases 5 a 7 de `06-review-hardening` según `specs/06-review-hardening/tasks.md`.
+- Fases 6 y 7 de `06-review-hardening` según `specs/06-review-hardening/tasks.md`.
 - Preparar la demo (Sección 24 del enunciado) y la defensa individual.

@@ -36,11 +36,13 @@
 - [x] **GREEN:** `ConcurrentModificationError`, `AddOrderItemUseCase(uow)` con `for_update=True`, el repositorio traduce solo la violación de `uq_order_items_order_product` (otras `IntegrityError` se relanzan), handler `409` y wiring con `get_unit_of_work`.
 - [x] Verificar suite completa en Docker: `118 passed` (0 skipped); local `105 passed, 13 skipped`.
 
-## Fase 5: Refactor y configuración
-- [ ] **REFACTOR:** imports al inicio en `repositories.py` y `mappers.py`.
-- [ ] **REFACTOR:** eliminar duplicación de reglas en `ConfirmOrderUseCase`.
-- [ ] **RED → GREEN:** validación de `JWT_SECRET_KEY` en producción.
-- [ ] **RED → GREEN:** error explícito si el correo del `ADMIN` inicial pertenece a un `CUSTOMER`.
+## Fase 5: Refactor y configuración (14/12/2026)
+- [x] **REFACTOR:** imports al inicio en `repositories.py` y `mappers.py` (no queda ningún import a mitad de archivo en `app/`).
+- [x] **REFACTOR:** eliminar duplicación de reglas en `ConfirmOrderUseCase`: RN-02 y RN-05 viven en `Order.ensure_can_be_confirmed()`, que usan `Order.confirm()` y el caso de uso (este la llama antes de bloquear productos para no tomar bloqueos innecesarios). RED previo: `test_ensure_can_be_confirmed_checks_rules_without_changing_state`.
+- [x] **RED → GREEN:** validación de `JWT_SECRET_KEY` en producción (`model_validator` en `Settings`: distinto del valor de ejemplo y del de desarrollo, ≥ 32 bytes). El valor por defecto de desarrollo mide 41 bytes, lo que elimina el `InsecureKeyLengthWarning` de PyJWT.
+- [x] **RED → GREEN:** error explícito si el correo del `ADMIN` inicial pertenece a un `CUSTOMER` (`InvalidUserDataError` que menciona `INITIAL_ADMIN_EMAIL`).
+- [x] Extra: `alembic.ini` usa `path_separator` (elimina el `DeprecationWarning` de Alembic).
+- [x] Verificación: local `112 passed, 13 skipped`; Docker `125 passed` (0 skipped), 1 advertencia externa (Starlette/httpx).
 
 ## Fase 6: Documentación
 - [ ] `README.md`: códigos HTTP, decisiones de diseño, guion de demo, nuevas variables.
