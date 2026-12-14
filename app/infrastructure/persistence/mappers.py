@@ -1,6 +1,13 @@
+from app.domain.entities.order import Order, OrderItem
+from app.domain.entities.product import Product
 from app.domain.entities.user import User
-from app.domain.enums import UserRole
-from app.infrastructure.persistence.models import UserModel
+from app.domain.enums import OrderStatus, UserRole
+from app.infrastructure.persistence.models import (
+    OrderItemModel,
+    OrderModel,
+    ProductModel,
+    UserModel,
+)
 
 
 def user_model_to_domain(model: UserModel) -> User:
@@ -23,9 +30,6 @@ def user_domain_to_model(entity: User) -> UserModel:
         role=entity.role.value,
         created_at=entity.created_at,
     )
-
-from app.domain.entities.product import Product
-from app.infrastructure.persistence.models import ProductModel
 
 
 def product_model_to_domain(model: ProductModel) -> Product:
@@ -50,10 +54,6 @@ def product_domain_to_model(entity: Product) -> ProductModel:
         available_stock=entity.available_stock,
         created_at=entity.created_at,
     )
-
-from app.domain.entities.order import Order, OrderItem
-from app.domain.enums import OrderStatus
-from app.infrastructure.persistence.models import OrderItemModel, OrderModel
 
 
 def order_item_model_to_domain(model: OrderItemModel) -> OrderItem:
