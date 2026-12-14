@@ -222,3 +222,16 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
   - `app/domain/ports/repositories.py`, `app/infrastructure/persistence/mappers.py`
   - `tests/unit/test_settings.py`, `tests/unit/application/test_ensure_initial_admin.py`, `tests/unit/domain/test_order_entity.py`
   - `specs/06-review-hardening/tasks.md`, `memory.md`, `docs/PROMPTS.md`
+
+## Registro 16 — Fase 6: Documentación y Guion de Demostración
+- **Fecha:** 2026-12-14
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `06-review-hardening` — Fase 6 (RNF-04; hallazgos H-01 y H-14; decisiones D-01 a D-03)
+- **Prompt:** el mismo del Registro 14 (continuación).
+- **Decisiones / Resultado:**
+  - `README.md`: tabla de códigos HTTP, decisiones de diseño defendibles (403 vs 404, 400 vs 422 vs 409, perfil leído de la BD, autorización en dos capas, stock validado al confirmar, precio capturado al agregar, bloqueo al agregar ítems, `CHECK` frente a `ENUM`) y guion de demo.
+  - `docs/demo.ps1`: recorre la Sección 24 con `Invoke-WebRequest` (Windows PowerShell 5.1 y PowerShell 7) y marca en verde/rojo cada código HTTP. Verificado: 29/29 pasos.
+  - Se registra en `tasks.md` y `memory.md` que las ramas se fusionaron sin revisión en GitHub (desviación de D-04 por el plazo).
+- **Artefactos afectados:**
+  - `README.md`, `docs/demo.ps1`
+  - `specs/06-review-hardening/tasks.md`, `memory.md`, `docs/PROMPTS.md`

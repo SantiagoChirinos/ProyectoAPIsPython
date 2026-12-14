@@ -3,7 +3,7 @@
 ## 1. Proyecto e Integrantes
 - **Proyecto:** API de Gestión de Pedidos y Stock (UCAB — Desarrollo de APIs con Python).
 - **Integrantes:** Alejandra Teixeira, Santiago Chirinos.
-- **Repositorio:** `https://github.com/SantiagoChirinos/ProyectoAPIsPython` (público). Rama principal `main`; los cambios entran por ramas de trabajo + Pull Request revisado por el otro integrante.
+- **Repositorio:** `https://github.com/SantiagoChirinos/ProyectoAPIsPython` (público). Rama principal `main`; los cambios se hacen en ramas de trabajo y se fusionan en `main` con merge commit (`--no-ff`). Las fases 0 a 6 de la feature 6 se fusionaron el 14/12/2026 sin revisión en GitHub por el plazo de entrega.
 - **Entrega:** 16/12/2026 23:59.
 
 ## 2. Estado Actual
@@ -12,7 +12,7 @@
 - **Feature 3 (`03-products-and-stock`):** **Completada y verificada**.
 - **Feature 4 (`04-orders-and-confirmation`):** **Completada y verificada**.
 - **Feature 5 (`05-integration-and-delivery`):** **Completada y verificada** (prueba E2E HTTP sobre PostgreSQL real, persistencia verificada tras `docker compose down` → `docker compose up -d`, `README.md` completo con los 11 apartados obligatorios y auditoría de seguridad).
-- **Feature 6 (`06-review-hardening`):** **En curso.** Correcciones derivadas de la revisión del 06/12/2026 (hallazgos H-01 a H-14). Fases 0 a 5 completadas; siguiente: Fase 6 (documentación).
+- **Feature 6 (`06-review-hardening`):** **En curso.** Correcciones derivadas de la revisión del 06/12/2026 (hallazgos H-01 a H-14). Fases 0 a 6 completadas; siguiente: Fase 7 (verificación final y entrega).
 
 ## 3. Decisiones Arquitectónicas y Técnicas Tomadas
 - **Arquitectura Hexagonal estricta:** `app/domain/` y `app/application/` son Python puro (cero dependencias de FastAPI, SQLModel, SQLAlchemy, PyJWT o argon2-cffi).
@@ -40,7 +40,7 @@
 | `03-products-and-stock` | Completada | `specs/03-products-and-stock/{spec.md, plan.md, tasks.md}` |
 | `04-orders-and-confirmation` | Completada | `specs/04-orders-and-confirmation/{spec.md, plan.md, tasks.md}` |
 | `05-integration-and-delivery` | Completada | `specs/05-integration-and-delivery/{spec.md, plan.md, tasks.md}` |
-| `06-review-hardening` | En curso (Fases 0–5 completadas) | `specs/06-review-hardening/{spec.md, plan.md, tasks.md}` |
+| `06-review-hardening` | En curso (Fases 0–6 completadas) | `specs/06-review-hardening/{spec.md, plan.md, tasks.md}` |
 
 ## 5. Restricciones Vigentes
 - Prohibido versionar archivos `.env`, secretos, tokens o contraseñas reales.
@@ -49,6 +49,7 @@
 - Commits semánticos (Conventional Commits) y atómicos.
 
 ## 6. Última Verificación Realizada
+- **14/12/2026 (Fase 6 de la feature 6):** `docs/demo.ps1` contra la API en Docker: **29/29 pasos** con el código HTTP esperado.
 - **14/12/2026 (Fase 5 de la feature 6):** Local: **112 passed, 13 skipped**; Docker contra PostgreSQL real: **125 passed** (0 skipped), 1 advertencia externa.
 - **14/12/2026 (Fase 4 de la feature 6):** Local: **105 passed, 13 skipped**; Docker contra PostgreSQL real: **118 passed** (0 skipped), incluida la simulación de inserción concurrente sobre PostgreSQL.
 - **07/12/2026 (Fase 3 de la feature 6):** `alembic current` = `0004_status_role_constraints (head)`; `downgrade -1` / `upgrade head` correctos. Local: **102 passed, 11 skipped**; Docker contra PostgreSQL real: **113 passed** (0 skipped).
@@ -64,5 +65,5 @@ Verificación anterior (cierre de la feature 5):
 - `git status -s`: sin `.env`, `.venv` ni secretos rastreados.
 
 ## 7. Próximo Paso
-- Fases 6 y 7 de `06-review-hardening` según `specs/06-review-hardening/tasks.md`.
+- Fase 7 de `06-review-hardening` según `specs/06-review-hardening/tasks.md`.
 - Preparar la demo (Sección 24 del enunciado) y la defensa individual.
