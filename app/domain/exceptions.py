@@ -52,3 +52,7 @@ class OrderAlreadyConfirmedError(DomainError):
 
 class OrderOwnershipError(DomainError):
     """Raised when a customer attempts to access or modify another customer's order (RN-07)."""
+
+
+class ConcurrentModificationError(DomainError):
+    """Raised when an order was changed by another request at the same time (H-09)."""

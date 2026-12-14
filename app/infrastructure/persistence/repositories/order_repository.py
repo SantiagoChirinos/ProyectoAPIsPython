@@ -1,15 +1,19 @@
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.domain.entities.order import Order
-from app.domain.exceptions import OrderNotFoundError
+from app.domain.exceptions import ConcurrentModificationError, OrderNotFoundError
 from app.infrastructure.persistence.mappers import (
     order_domain_to_model,
     order_item_domain_to_model,
     order_model_to_domain,
 )
 from app.infrastructure.persistence.models import OrderModel
+
+# Unique (order_id, product_id): two requests inserted the same product at once.
+_DUPLICATE_ITEM_CONSTRAINT = "uq_order_items_order_product"
 
 
 class SqlModelOrderRepository:
@@ -71,9 +75,24 @@ class SqlModelOrderRepository:
 
         model.items = updated_items
         self._session.add(model)
-        if self._auto_commit:
-            self._session.commit()
-            self._session.refresh(model)
-        else:
-            self._session.flush()
+        try:
+            if self._auto_commit:
+                self._session.commit()
+                self._session.refresh(model)
+            else:
+                self._session.flush()
+        except IntegrityError as exc:
+            if _violated_constraint(exc) != _DUPLICATE_ITEM_CONSTRAINT:
+                raise
+            if self._auto_commit:
+                self._session.rollback()
+            raise ConcurrentModificationError(
+                "The order was modified concurrently. Retry the request."
+            ) from exc
         return order_model_to_domain(model)
+
+
+def _violated_constraint(exc: IntegrityError) -> str | None:
+    """Name of the PostgreSQL constraint behind an IntegrityError, if available."""
+    diag = getattr(exc.orig, "diag", None)
+    return getattr(diag, "constraint_name", None)

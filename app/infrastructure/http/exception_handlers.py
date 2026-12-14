@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.domain.exceptions import (
+    ConcurrentModificationError,
     DuplicateEmailError,
     EmptyOrderError,
     ForbiddenRoleError,
@@ -88,3 +89,9 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(OrderOwnershipError)
     async def order_ownership_handler(_: Request, exc: OrderOwnershipError) -> JSONResponse:
         return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+    @app.exception_handler(ConcurrentModificationError)
+    async def concurrent_modification_handler(
+        _: Request, exc: ConcurrentModificationError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
