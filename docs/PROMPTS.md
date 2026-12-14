@@ -158,3 +158,19 @@ Este documento registra los prompts relevantes utilizados para dirigir al agente
 - **Artefactos afectados:**
   - `.dockerignore`, `docker-compose.yml`, `.env.example`, `README.md`, `requirements.txt`, `memory.md`
   - `specs/06-review-hardening/tasks.md`, `docs/PROMPTS.md`
+
+## Registro 12 — Fase 2: Una Prueba por Caso
+- **Fecha:** 2026-12-07
+- **Modo:** `BUILD`
+- **Feature / Contexto:** `06-review-hardening` — Fase 2
+- **Prompt:** *"sigamos con la fase 2"*
+- **Decisiones / Resultado:**
+  - Las pruebas monolíticas de auth, productos y pedidos (API y casos de uso) se dividen en una función por caso con nombre descriptivo; un fallo ya no oculta los casos siguientes.
+  - Fixtures por nivel: `tests/integration/api/conftest.py` (cliente FastAPI con repositorios en memoria, alcance `function`, hashes Argon2 calculados una vez por sesión) y `tests/unit/application/conftest.py` (solo fakes, sin frameworks).
+  - Antes de borrar cada prueba antigua se comprobó que todas sus aserciones quedaran cubiertas; se añadieron los casos de los CA que faltaban (ver `tasks.md`). Ninguno reveló un defecto: el comportamiento ya cumplía los criterios.
+  - Matrices de trazabilidad `CA → prueba` en `specs/02`, `03` y `04`, y cobertura de la Sección 16 en `specs/06-review-hardening/spec.md`.
+  - Verificación: local `99 passed, 5 skipped`; Docker `104 passed`.
+- **Artefactos afectados:**
+  - `tests/integration/api/{conftest.py, test_auth_api.py, test_products_api.py, test_orders_api.py}`
+  - `tests/unit/application/{conftest.py, test_orders_use_cases.py}`
+  - `specs/0{2,3,4}-*/spec.md`, `specs/06-review-hardening/{spec.md, tasks.md}`, `memory.md`, `docs/PROMPTS.md`

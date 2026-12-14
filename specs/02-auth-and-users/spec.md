@@ -43,3 +43,13 @@ Implementar la gestión de usuarios, perfiles (`ADMIN` y `CUSTOMER`), registro p
 | RF-02, RF-04, RF-05 | Secciones 6, 11 (OAuth2 + JWT, AuthN vs AuthZ) |
 | RF-03 | Sección 5.2 (Administrador inicial) |
 | RF-06 | Sección 12 (Persistencia PostgreSQL) |
+
+## 6. Matriz de Trazabilidad (Criterio → Prueba)
+| Criterio | Pruebas automatizadas |
+| :--- | :--- |
+| CA-01 | `tests/integration/api/test_auth_api.py::test_register_valid_customer_returns_201_with_customer_role`<br>`tests/integration/api/test_auth_api.py::test_register_response_does_not_expose_password`<br>`tests/integration/api/test_auth_api.py::test_register_rejects_duplicate_email`<br>`tests/unit/application/test_register_customer.py::test_register_customer_creates_customer_with_uuid_and_hashed_password` |
+| CA-02 | `tests/integration/api/test_auth_api.py::test_register_rejects_admin_self_assignment` |
+| CA-03 | `tests/integration/api/test_auth_api.py::test_token_with_valid_credentials_returns_jwt_with_sub_and_role`<br>`tests/integration/api/test_auth_api.py::test_token_with_wrong_password_returns_401`<br>`tests/integration/api/test_auth_api.py::test_token_with_unknown_email_returns_401`<br>`tests/unit/application/test_authenticate_user.py::test_authenticate_user_rejects_wrong_password` |
+| CA-04 | `tests/integration/api/test_auth_api.py::test_me_with_valid_token_returns_current_user`<br>`tests/integration/api/test_auth_api.py::test_me_without_token_returns_401`<br>`tests/integration/api/test_auth_api.py::test_me_with_invalid_token_returns_401` |
+| CA-05 | `tests/integration/api/test_auth_api.py::test_admin_only_route_allows_admin`<br>`tests/integration/api/test_auth_api.py::test_admin_only_route_rejects_customer_with_403`<br>`tests/integration/api/test_auth_api.py::test_admin_only_route_rejects_unauthenticated_with_401`<br>`tests/integration/api/test_auth_api.py::test_customer_only_route_allows_customer`<br>`tests/integration/api/test_auth_api.py::test_customer_only_route_rejects_admin_with_403` |
+| CA-06 | `tests/integration/persistence/test_user_repository_postgres.py::test_ensure_initial_admin_is_idempotent_on_postgres`<br>`tests/unit/application/test_ensure_initial_admin.py::test_ensure_initial_admin_creates_admin_when_missing_and_is_idempotent` |
